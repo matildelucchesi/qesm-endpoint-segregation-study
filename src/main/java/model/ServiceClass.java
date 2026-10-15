@@ -1,3 +1,5 @@
+package model;
+
 public class ServiceClass {
     public double arrivalRate;
     public int serviceRate; //25 per endpoint 1, 50 per endpoint 2. va variato nel main o resta così?

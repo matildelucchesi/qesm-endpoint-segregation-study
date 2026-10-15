@@ -1,3 +1,5 @@
+package model;
+
 public class Experiments {
     public ServiceClass serviceclass1, serviceclass2;
     public Platform platform;

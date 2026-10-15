@@ -1,3 +1,5 @@
+package model;
+
 public class Platform {
     public int capacity;
     public int replicas;
