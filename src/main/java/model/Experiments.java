@@ -1,4 +1,10 @@
 package model;
+import java.math.BigDecimal;
+
+import org.oristool.models.stpn.TransientSolution;
+import org.oristool.models.stpn.TransientSolutionViewer;
+import org.oristool.models.stpn.trans.RegTransient;
+import org.oristool.models.stpn.trees.DeterministicEnablingState;
 import org.oristool.petrinet.Marking;
 import org.oristool.petrinet.PetriNet;
 
@@ -22,8 +28,15 @@ public class Experiments {
         Endpoint1_replicas net=new Endpoint1_replicas();
         net.build(p, m, s1, platform);
 
-        //
-        //
+        RegTransient analysis = RegTransient.builder()
+                .greedyPolicy(new BigDecimal("12"), new BigDecimal("0.005"))
+                .timeStep(new BigDecimal("0.02")).build();
+
+        TransientSolution<DeterministicEnablingState, Marking> solution = 
+                analysis.compute(p, m);
+
+        // display transient probabilities
+        new TransientSolutionViewer(solution);
         return result;
     }
 }

@@ -10,12 +10,13 @@ public class Main {
         for (int capacity=1;capacity<=5;capacity++){
             for (int replicas=1; replicas<=5; replicas++){
                 Platform p = new Platform(capacity, replicas);
-                for(int arrivalStep=1; arrivalStep<=10; arrivalStep++){ //fare for anche per serviceRate per vedere come varia?
-                    double arrivalRate = arrivalStep / 10.0;
-                    ServiceClass s1=new ServiceClass(arrivalRate, 25, requirements);
-                    ServiceClass s2=new ServiceClass(arrivalRate, 50, requirements);
-                    Experiments e=new Experiments(p,s1, s2, result);
-                    e.result=e.addExperiment(p, s1);
+                for(int arrivalRate=1; arrivalRate<=4; arrivalRate++){ //fare for anche per serviceRate per vedere come varia?
+                    for(int serviceRate=1; serviceRate<=4; serviceRate++){
+                        ServiceClass s1=new ServiceClass(arrivalRate, serviceRate, requirements);
+                        ServiceClass s2=new ServiceClass(arrivalRate, 50, requirements);
+                        Experiments e=new Experiments(p,s1, s2, result);
+                        e.result=e.addExperiment(p, s1);
+                    }
                 }
             }
         }
