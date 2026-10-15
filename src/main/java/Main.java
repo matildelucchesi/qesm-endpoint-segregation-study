@@ -15,7 +15,7 @@ public class Main {
                     ServiceClass s1=new ServiceClass(arrivalRate, 25, requirements);
                     ServiceClass s2=new ServiceClass(arrivalRate, 50, requirements);
                     Experiments e=new Experiments(p,s1, s2, result);
-                    e.result=e.addExperiment(s1,s2);
+                    e.result=e.addExperiment(p, s1);
                 }
             }
         }

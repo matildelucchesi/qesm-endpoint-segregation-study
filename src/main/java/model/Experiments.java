@@ -1,4 +1,8 @@
 package model;
+import org.oristool.petrinet.Marking;
+import org.oristool.petrinet.PetriNet;
+
+import petrinet.Endpoint1_replicas;
 
 public class Experiments {
     public ServiceClass serviceclass1, serviceclass2;
@@ -12,8 +16,12 @@ public class Experiments {
         this.result = result;
     }
 
-    public int addExperiment(ServiceClass s1, ServiceClass s2) {
-        // capire come fare esperimento
+    public int addExperiment(Platform platform, ServiceClass s1) {
+        PetriNet p=new PetriNet();
+        Marking m=new Marking();
+        Endpoint1_replicas net=new Endpoint1_replicas();
+        net.build(p, m, s1, platform);
+
         //
         //
         return result;
