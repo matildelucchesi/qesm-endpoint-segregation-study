@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<tpn-editor>
+  <tpn-entities>
+    <place uuid="145d58db-46d3-4b81-adde-8235afcfca2a" x="835" y="283">
+      <features/>
+      <properties>
+        <property id="0.default.name" name="Pool" satellite-x="874" satellite-y="281"/>
+        <property id="default.marking" marking="20"/>
+      </properties>
+    </place>
+    <place uuid="1628e0c0-dd0b-49aa-bc2b-a613d2a047ad" x="920" y="425">
+      <features/>
+      <properties>
+        <property id="0.default.name" name="AtService1" satellite-x="923" satellite-y="451"/>
+        <property id="default.marking" marking="0"/>
+      </properties>
+    </place>
+    <place uuid="285d8c67-0f24-4247-9ce0-16093941d204" x="920" y="148">
+      <features/>
+      <properties>
+        <property id="0.default.name" name="AtService2" satellite-x="920" satellite-y="115"/>
+        <property id="default.marking" marking="0"/>
+      </properties>
+    </place>
+    <place uuid="2baded22-a802-494e-a04b-85ac6af59583" x="1110" y="425">
+      <features/>
+      <properties>
+        <property id="0.default.name" name="ServiceRate1" satellite-x="1117" satellite-y="453"/>
+        <property id="default.marking" marking="25"/>
+      </properties>
+    </place>
+    <place uuid="3dd66964-dbb8-4317-a265-b7280c667c01" x="610" y="283">
+      <features/>
+      <properties>
+        <property id="0.default.name" name="Replicas" satellite-x="608" satellite-y="312"/>
+        <property id="default.marking" marking="16"/>
+      </properties>
+    </place>
+    <place uuid="581dd825-c863-476e-bbc9-f90779707cb5" x="685" y="283">
+      <features/>
+      <properties>
+        <property id="0.default.name" name="AtStart" satellite-x="663" satellite-y="305"/>
+        <property id="default.marking" marking="1"/>
+      </properties>
+    </place>
+    <place uuid="82903c36-8cd7-47b2-8856-9743593874b9" x="751" y="425">
+      <features/>
+      <properties>
+        <property id="0.default.name" name="RequestPending1" satellite-x="755" satellite-y="456"/>
+        <property id="default.marking" marking="0"/>
+      </properties>
+    </place>
+    <place uuid="86ce4c56-09f8-4aa0-b61a-dcd89f57c74f" x="751" y="148">
+      <features/>
+      <properties>
+        <property id="0.default.name" name="RequestPending2" satellite-x="752" satellite-y="116"/>
+        <property id="default.marking" marking="0"/>
+      </properties>
+    </place>
+    <place uuid="982f79d0-602c-4d84-bc37-1c5a40970a01" x="1110" y="148">
+      <features/>
+      <properties>
+        <property id="0.default.name" name="ServiceRate2" satellite-x="1118" satellite-y="116"/>
+        <property id="default.marking" marking="50"/>
+      </properties>
+    </place>
+    <place uuid="9947983c-0a7a-4693-ba4a-ec0d6747ecab" x="598" y="148">
+      <features/>
+      <properties>
+        <property id="0.default.name" name="ArrivalRate2" satellite-x="587" satellite-y="177"/>
+        <property id="default.marking" marking="4"/>
+      </properties>
+    </place>
+    <place uuid="ed2360b0-7b29-4d1d-a5c4-7779bba1c1d3" x="536" y="287">
+      <features/>
+      <properties>
+        <property id="0.default.name" name="Capacity" satellite-x="514" satellite-y="309"/>
+        <property id="default.marking" marking="5"/>
+      </properties>
+    </place>
+    <place uuid="f20feceb-d779-4334-9299-cd6aca2976c1" x="598" y="425">
+      <features/>
+      <properties>
+        <property id="0.default.name" name="ArrivalRate1" satellite-x="580" satellite-y="455"/>
+        <property id="default.marking" marking="1"/>
+      </properties>
+    </place>
+    <transition rotation-angle="0.0" uuid="0f69f08e-1b21-49ce-b613-52cca8922fbf" x="660" y="148">
+      <features>
+        <feature id="transition.stochastic"/>
+      </features>
+      <properties>
+        <property id="0.default.name" name="arrival2" satellite-x="660" satellite-y="122"/>
+        <property enabling-function="" id="10.default.enablingFunction"/>
+        <property id="11.default.markingUpdate" marking-update=""/>
+        <property id="12.default.resetTransitions" reset-transitions=""/>
+        <property id="transition.stochastic" lambda="ArrivalRate2" property-data-type="3.type.exponential" satellite-x="664" satellite-y="176"/>
+      </properties>
+    </transition>
+    <transition rotation-angle="0.0" uuid="15fa991b-3d16-418e-aab8-1f737df034b7" x="661" y="425">
+      <features>
+        <feature id="transition.stochastic"/>
+      </features>
+      <properties>
+        <property id="0.default.name" name="arrival1" satellite-x="659" satellite-y="399"/>
+        <property enabling-function="" id="10.default.enablingFunction"/>
+        <property id="11.default.markingUpdate" marking-update=""/>
+        <property id="12.default.resetTransitions" reset-transitions=""/>
+        <property id="transition.stochastic" lambda="ArrivalRate1" property-data-type="3.type.exponential" satellite-x="661" satellite-y="455"/>
+      </properties>
+    </transition>
+    <transition rotation-angle="0.0" uuid="23fab443-56de-4480-9d0a-227ff938f734" x="835" y="425">
+      <features>
+        <feature id="transition.stochastic"/>
+      </features>
+      <properties>
+        <property id="0.default.name" name="accept1" satellite-x="852" satellite-y="455"/>
+        <property enabling-function="" id="10.default.enablingFunction"/>
+        <property id="11.default.markingUpdate" marking-update=""/>
+        <property id="12.default.resetTransitions" reset-transitions=""/>
+        <property id="transition.stochastic" priority="0" property-data-type="0.type.immediate" satellite-x="835" satellite-y="455" weight="1"/>
+      </properties>
+    </transition>
+    <transition rotation-angle="0.0" uuid="5e6090d5-ce21-42aa-9e44-7f9463525223" x="1029" y="148">
+      <features>
+        <feature id="transition.stochastic"/>
+      </features>
+      <properties>
+        <property id="0.default.name" name="service2" satellite-x="1029" satellite-y="118"/>
+        <property enabling-function="" id="10.default.enablingFunction"/>
+        <property id="11.default.markingUpdate" marking-update=""/>
+        <property id="12.default.resetTransitions" reset-transitions=""/>
+        <property id="transition.stochastic" lambda="min(Replicas, AtService1+AtService2)*AtService2/(AtService1+AtService2)*ServiceRate2/100" property-data-type="3.type.exponential" satellite-x="1268" satellite-y="183"/>
+      </properties>
+    </transition>
+    <transition rotation-angle="0.0" uuid="86fb998c-f627-40b8-9bc7-4fe2a7e206ee" x="835" y="148">
+      <features>
+        <feature id="transition.stochastic"/>
+      </features>
+      <properties>
+        <property id="0.default.name" name="accept2" satellite-x="838" satellite-y="121"/>
+        <property enabling-function="" id="10.default.enablingFunction"/>
+        <property id="11.default.markingUpdate" marking-update=""/>
+        <property id="12.default.resetTransitions" reset-transitions=""/>
+        <property id="transition.stochastic" priority="0" property-data-type="0.type.immediate" satellite-x="835" satellite-y="178" weight="1"/>
+      </properties>
+    </transition>
+    <transition rotation-angle="0.0" uuid="901aa7d6-46d3-4d9f-b1cb-c334ad73145b" x="750" y="283">
+      <features>
+        <feature id="transition.stochastic"/>
+      </features>
+      <properties>
+        <property id="0.default.name" name="t0" satellite-x="768" satellite-y="295"/>
+        <property enabling-function="" id="10.default.enablingFunction"/>
+        <property id="11.default.markingUpdate" marking-update="Pool=Replicas*Capacity"/>
+        <property id="12.default.resetTransitions" reset-transitions=""/>
+        <property id="transition.stochastic" priority="1" property-data-type="0.type.immediate" satellite-x="750" satellite-y="313" weight="1"/>
+      </properties>
+    </transition>
+    <transition rotation-angle="-1.5707963267948966" uuid="b3e21a57-a333-42e6-9141-2b97696e90f9" x="751" y="345">
+      <features>
+        <feature id="transition.stochastic"/>
+      </features>
+      <properties>
+        <property id="0.default.name" name="reject1" satellite-x="725" satellite-y="336"/>
+        <property enabling-function="" id="10.default.enablingFunction"/>
+        <property id="11.default.markingUpdate" marking-update=""/>
+        <property id="12.default.resetTransitions" reset-transitions=""/>
+        <property id="transition.stochastic" priority="0" property-data-type="0.type.immediate" satellite-x="751" satellite-y="375" weight="1"/>
+      </properties>
+    </transition>
+    <transition rotation-angle="-1.5707963267948966" uuid="b78df3a9-91a3-4f0f-b093-5c33e02963cb" x="751" y="221">
+      <features>
+        <feature id="transition.stochastic"/>
+      </features>
+      <properties>
+        <property id="0.default.name" name="reject2" satellite-x="735" satellite-y="234"/>
+        <property enabling-function="" id="10.default.enablingFunction"/>
+        <property id="11.default.markingUpdate" marking-update=""/>
+        <property id="12.default.resetTransitions" reset-transitions=""/>
+        <property id="transition.stochastic" priority="0" property-data-type="0.type.immediate" satellite-x="751" satellite-y="251" weight="1"/>
+      </properties>
+    </transition>
+    <transition rotation-angle="0.0" uuid="f8547cd4-b863-40c8-b55a-be2c4ab08315" x="1029" y="425">
+      <features>
+        <feature id="transition.stochastic"/>
+      </features>
+      <properties>
+        <property id="0.default.name" name="service1" satellite-x="1019" satellite-y="452"/>
+        <property enabling-function="" id="10.default.enablingFunction"/>
+        <property id="11.default.markingUpdate" marking-update=""/>
+        <property id="12.default.resetTransitions" reset-transitions=""/>
+        <property id="transition.stochastic" lambda="min(Replicas,AtService1+AtService2)*AtService1/(AtService1+AtService2)*ServiceRate1/100" property-data-type="3.type.exponential" satellite-x="1262" satellite-y="388"/>
+      </properties>
+    </transition>
+    <note height="283" uuid="0ac5f55b-ce11-4b0c-8e96-458d770406e1" width="763" x="1270" y="-69">
+      <features/>
+      <properties/>
+                        28 agosto  2026
+per un elaborato QESM (Fatema)
+serve a studiare se conviene segregare endpoints eterogenei o se è meglio tenerli nello stesso microservizio
+Questo è il modello ceh aggrega due classi di servizio nello stesso container.
+
+il problema è controllare il Pool epr soddisfare bounded rejection rates diversificati pe rle 2 classi (N classi poi nell'implementazione Sirio) al variare delel condizioni di eterogeneità fra diversi endpoints 
+Se segreghi gli endpoints hai avanzi quando qualcuno ha carenza ... ma puoi scalare meglio secondo i bisogni ... un buon esempio per illustrare la differenz afra i concetti di scalability e performance (intesa questa come affordable througput)
+
+Rewards of interest
+Pool; If(Pool==0,ArrivalRate1,0); If(Pool==0,ArrivalRate2,0)   
+
+If(Pool==0,ArrivalRate1+ArrivalRate2,0);If(AtService1+AtService2&lt;Replicas,Replicas-AtService1-AtService2,0)
+    
+    </note>
+    <note height="197" uuid="3f10c8ff-ae14-419c-addd-eb909b4e0448" width="596" x="893" y="1233">
+      <features/>
+      <properties/>
+                                                                              If(Queue&lt;PoolSize,PoolSize-Queue,0);If(Queue==QueueSize&amp;&amp;Ph4&gt;0,4,0);Queue
+
+
+                                    rewards of interest
+Queue;If(Queue&lt;PoolSize,1,0);If(Ph4&gt;0&amp;&amp;Queue==QueueSize,4,0)
+
+
+
+
+transient GSPN analysis up to 200 with step 0.1
+
+other rewards:
+Queue;If(Queue==QueueSize,1,0);If(Queue==0,1,0);If(Queue==1,1,0);If(Queue==2,1,0);If(Queue==3,1,0);If(Queue==4,1,0);If(Queue==5,1,0);If(Queue==6,1,0);If(Queue==7,1,0);If(Queue==8,1,0)
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    </note>
+    <inhibitor-arc from="145d58db-46d3-4b81-adde-8235afcfca2a" to="b3e21a57-a333-42e6-9141-2b97696e90f9" uuid="cf1a754f-46c3-4b1e-8505-90931313dded">
+      <features/>
+      <properties/>
+    </inhibitor-arc>
+    <inhibitor-arc from="145d58db-46d3-4b81-adde-8235afcfca2a" to="b78df3a9-91a3-4f0f-b093-5c33e02963cb" uuid="e40faaf8-c9d8-4342-8558-fa9554c34c01">
+      <features/>
+      <properties/>
+    </inhibitor-arc>
+    <arc from="f8547cd4-b863-40c8-b55a-be2c4ab08315" to="145d58db-46d3-4b81-adde-8235afcfca2a" uuid="0416650d-8263-40b6-a797-f58a57fa6077">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="0f69f08e-1b21-49ce-b613-52cca8922fbf" to="86ce4c56-09f8-4aa0-b61a-dcd89f57c74f" uuid="06cf731b-8f23-4c54-b775-c63d55942ef4">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="15fa991b-3d16-418e-aab8-1f737df034b7" to="82903c36-8cd7-47b2-8856-9743593874b9" uuid="2690eace-3b67-41de-90b3-12745ff40513">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="581dd825-c863-476e-bbc9-f90779707cb5" to="901aa7d6-46d3-4d9f-b1cb-c334ad73145b" uuid="29fe7e03-7cac-41aa-94da-375ccf26af1a">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="5e6090d5-ce21-42aa-9e44-7f9463525223" to="145d58db-46d3-4b81-adde-8235afcfca2a" uuid="48c2830b-d47e-4dc7-b9dc-512cf92b16ca">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="82903c36-8cd7-47b2-8856-9743593874b9" to="23fab443-56de-4480-9d0a-227ff938f734" uuid="5d51bd35-fcbe-4ca3-a707-da6bd946f99d">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="86fb998c-f627-40b8-9bc7-4fe2a7e206ee" to="285d8c67-0f24-4247-9ce0-16093941d204" uuid="5fd4747a-fd1b-4a12-85b8-37b79ed4fee8">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="82903c36-8cd7-47b2-8856-9743593874b9" to="b3e21a57-a333-42e6-9141-2b97696e90f9" uuid="61516065-2d23-4b24-b0ef-7169df0773ee">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="86ce4c56-09f8-4aa0-b61a-dcd89f57c74f" to="b78df3a9-91a3-4f0f-b093-5c33e02963cb" uuid="61ea7dca-558d-4e6c-9180-4dd27e175684">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="23fab443-56de-4480-9d0a-227ff938f734" to="1628e0c0-dd0b-49aa-bc2b-a613d2a047ad" uuid="6a69a7ea-8098-4942-9ec6-94232162c296">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="86ce4c56-09f8-4aa0-b61a-dcd89f57c74f" to="86fb998c-f627-40b8-9bc7-4fe2a7e206ee" uuid="9d77d3d6-db1b-4c5d-8632-7a264deb46e9">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="285d8c67-0f24-4247-9ce0-16093941d204" to="5e6090d5-ce21-42aa-9e44-7f9463525223" uuid="c02968c1-f4b0-4d34-ac3b-263a1ecd1c0c">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="145d58db-46d3-4b81-adde-8235afcfca2a" to="86fb998c-f627-40b8-9bc7-4fe2a7e206ee" uuid="db09e6f1-d0d4-42a0-98bb-ac06677fadb5">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="1628e0c0-dd0b-49aa-bc2b-a613d2a047ad" to="f8547cd4-b863-40c8-b55a-be2c4ab08315" uuid="dba4d7bd-2a66-4174-86d2-2790857e768e">
+      <features/>
+      <properties/>
+    </arc>
+    <arc from="145d58db-46d3-4b81-adde-8235afcfca2a" to="23fab443-56de-4480-9d0a-227ff938f734" uuid="f145ec6d-8214-4d7e-9b60-605482917e52">
+      <features/>
+      <properties/>
+    </arc>
+  </tpn-entities>
+</tpn-editor>
