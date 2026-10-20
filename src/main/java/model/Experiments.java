@@ -1,8 +1,12 @@
 package model;
 import java.math.BigDecimal;
+import java.util.Map;
 
+import org.oristool.models.stpn.RewardRate;
+import org.oristool.models.stpn.SteadyStateSolution;
 import org.oristool.models.stpn.TransientSolution;
 import org.oristool.models.stpn.TransientSolutionViewer;
+import org.oristool.models.stpn.steady.RegSteadyState;
 import org.oristool.models.stpn.trans.RegTransient;
 import org.oristool.models.stpn.trees.DeterministicEnablingState;
 import org.oristool.petrinet.Marking;
@@ -34,9 +38,29 @@ public class Experiments {
 
         TransientSolution<DeterministicEnablingState, Marking> solution = 
                 analysis.compute(p, m);
-
+        TransientSolution<DeterministicEnablingState, RewardRate> rewardSolution = TransientSolution.computeRewards(false, solution, s1.reward);
         // display transient probabilities
-        new TransientSolutionViewer(solution);
+        new TransientSolutionViewer(rewardSolution);
+        /* 
+        //prova analisi steady-state
+        Reward reward1=new Reward("If(Pool==0,ArrivalRate1,0);If(AtService1<Replicas,Replicas-AtService1,0)",0);
+        SteadyStateSolution mark=m;
+        SteadyStateSolution<RewardRate> analisi=SteadyStateSolution.computeRewards(m, reward1.reward); //rewardrate sarà tipo net.rewards, da fare
+        // (Assicurati di usare il builder del motore stazionario corretto per le STPN, es. RegSteadyState)
+        RegSteadyState steadyAnalysis = RegSteadyState.builder()
+                .epsilon(new BigDecimal("0.0001"))
+                .build();
+
+        SteadyStateSolution<Marking> baseSteadySolution = steadyAnalysis.compute(p, m);
+        String rewardExpression = "If(Pool==0,ArrivalRate1,0); If(AtService1<Replicas,Replicas-AtService1,0)";
+        SteadyStateSolution<RewardRate> finalRewardSolution = SteadyStateSolution.computeRewards(baseSteadySolution, rewardExpression);
+
+        for (Map.Entry<RewardRate, BigDecimal> entry : finalRewardSolution.getSteadyState().entrySet()) {
+            RewardRate rewardRate = entry.getKey();
+            BigDecimal steadyValue = entry.getValue();
+            
+            System.out.println("Reward [" + rewardRate + "] a regime = " + steadyValue);
+        }*/
         return result;
     }
 }
