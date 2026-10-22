@@ -29,8 +29,10 @@ public class Experiments {
     }
 
     public void buildPetriNetSingleEndpoint(Platform platform) {
-        Endpoint1_replicas net1=new Endpoint1_replicas();
-        net1.build(this.petrinet, this.marking, this.serviceclass1, platform);
+        // Ogni configurazione deve avere una rete e una marcatura indipendenti.
+        this.petrinet = new PetriNet();
+        this.marking = new Marking();
+        Endpoint1_replicas.build(this.petrinet, this.marking, this.serviceclass1, platform);
 
         /*RegSteadyState analisi = RegSteadyState.builder().build();
         SteadyStateSolution<Marking> baseSteadySolution = analisi.compute(p, m);
@@ -50,7 +52,7 @@ public class Experiments {
     }
 
     public void replicaEffects(int max_replica, int max_capacity) {
-        for (int replicas=1; replicas<max_replica; replicas++){
+        for (int replicas=1; replicas<=max_replica; replicas++){
             Platform p = new Platform(max_capacity, replicas);
             buildPetriNetSingleEndpoint(p);
             transientAnalysis();
