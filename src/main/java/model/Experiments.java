@@ -33,9 +33,16 @@ public class Experiments {
         this.petrinet = new PetriNet();
         this.marking = new Marking();
         Endpoint1_replicas.build(this.petrinet, this.marking, this.serviceclass1, platform);
+        System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
+                platform.capacity, platform.replicas, platform.capacity * platform.replicas);
+        System.out.printf("Arrivi=%d richieste/unita di tempo; servizio per replica=%.2f (parametro=%d / 100)%n",
+                this.serviceclass1.arrivalRate, this.serviceclass1.serviceRate / 100.0,
+                this.serviceclass1.serviceRate);
     }
 
     public void replicaEffects(int max_replica, int max_capacity) {
+        // Varia il numero di repliche; la capacita per replica rimane fissa.
+        System.out.println("\n=== STUDIO: EFFETTO DEL NUMERO DI REPLICHE ===");
         for (int replicas=1; replicas<=max_replica; replicas++){
             Platform p = new Platform(max_capacity, replicas);
             buildPetriNetSingleEndpoint(p);
@@ -45,6 +52,8 @@ public class Experiments {
     }
 
     public void capacityEffects(int max_replica, int max_capacity){
+        // Varia la capacita per replica; il numero di repliche rimane fisso.
+        System.out.println("\n=== STUDIO: EFFETTO DELLA CAPACITA ===");
         for (int capacity=1; capacity<=max_capacity; capacity++){
             Platform p = new Platform(capacity, max_replica);
             buildPetriNetSingleEndpoint(p);
@@ -54,6 +63,8 @@ public class Experiments {
     }
 
     public void arrivalRateEffects(int max_rate, int max_replica, int max_capacity){
+        // Varia il tasso di arrivo; capacita e repliche rimangono fisse.
+        System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI ARRIVO ===");
         Platform p = new Platform(max_capacity, max_replica);
         for (int rate=1; rate<=max_rate; rate++){
             this.serviceclass1.arrivalRate=rate;
@@ -64,6 +75,8 @@ public class Experiments {
     }
 
     public void transientAnalysis(){
+        // Le reward istantanee descrivono l'evoluzione nel tempo.
+        System.out.println("[TRANSIENTE] Avvio: intervallo 0-12, passo 0.02, soglia greedy 0.005.");
         RegTransient analysis = RegTransient.builder()
                 .greedyPolicy(new BigDecimal("12"), new BigDecimal("0.005"))
                 .timeStep(new BigDecimal("0.02")).build();
@@ -71,10 +84,13 @@ public class Experiments {
         TransientSolution<DeterministicEnablingState, Marking> solution = 
                 analysis.compute(this.petrinet, this.marking);
        var results = TransientSolution.computeRewards(false, solution, Reward.EXPRESSIONS);
+       System.out.println("[TRANSIENTE] Calcolo terminato. Grafico disattivato; campioni non stampati.");
        //new TransientSolutionViewer(results);
     }
 
     public void steadyStateAnalysis() {
+        // Questi sono valori medi nel lungo periodo, non campioni del transiente.
+        System.out.println("[REGIME] Avvio del calcolo dei valori medi nel lungo periodo.");
         RegSteadyState analisi = RegSteadyState.builder().build();
         SteadyStateSolution<Marking> baseSteadySolution = analisi.compute(this.petrinet, this.marking);
         SteadyStateSolution<RewardRate> finalRewardSolution = SteadyStateSolution.computeRewards(baseSteadySolution, Reward.EXPRESSIONS);
@@ -82,11 +98,11 @@ public class Experiments {
         for (Map.Entry<RewardRate, BigDecimal> entry : finalRewardSolution.getSteadyState().entrySet()) {
             RewardRate rewardRate = entry.getKey();
             BigDecimal steadyValue = entry.getValue();
-            if(rewardRate.toString().contains("Pool==0")){
-                double rejectionRate = steadyValue.doubleValue();
-                if (rejectionRate < 1.0)
-                    System.out.println("Reward: " + rewardRate + " = " + steadyValue); // + " capacity: " //+ capacity + " replicas: "+ replicas + " arrivalrate: " + arrivalrate + " servicerate: "+ servicerate);
-            }
+            System.out.println("[REGIME] " + (rewardRate.toString().contains("Pool==0")
+                    ? "Tasso medio di rifiuto (richieste/unita di tempo, non percentuale)"
+                    : "Numero medio di repliche inattive") + " = " + steadyValue);
+            System.out.println("         Espressione: " + rewardRate);
         }
+        System.out.println("[REGIME] Calcolo terminato. Fine configurazione.");
     }
 }
