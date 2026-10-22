@@ -15,34 +15,24 @@ import org.oristool.petrinet.PetriNet;
 import petrinet.Endpoint1_replicas;
 
 public class Experiments {
-    public ServiceClass serviceclass1, serviceclass2;
-    public Platform platform;
+    private ServiceClass serviceclass1, serviceclass2;
     public int result; //non so se int è il tipo giusto
-
-    public Experiments(Platform p, ServiceClass s1, ServiceClass s2, int result) {
-        this.platform = p;
-        this.serviceclass1 = s1;
-        this.serviceclass2 = s2;
-        this.result = result;
+    private PetriNet petrinet;
+    private Marking marking;
+    
+    public Experiments() {
+        this.serviceclass1 = new ServiceClass(Constants.ARRIVAL_RATE1, Constants.SERVICE_RATE1, Constants.REQUIREMENTS);
+        this.serviceclass2 = new ServiceClass(Constants.ARRIVAL_RATE2, Constants.SERVICE_RATE2, Constants.REQUIREMENTS);
+        //this.result = result;
+        this.petrinet=new PetriNet();
+        this.marking=new Marking();
     }
 
-    public int addExperiment(Platform platform, ServiceClass s1, int capacity, int replicas, int arrivalrate, int servicerate) {
-        PetriNet p=new PetriNet();
-        Marking m=new Marking();
-        Endpoint1_replicas net=new Endpoint1_replicas();
-        net.build(p, m, s1, platform);
+    public void buildPetriNetSingleEndpoint(Platform platform) {
+        Endpoint1_replicas net1=new Endpoint1_replicas();
+        net1.build(this.petrinet, this.marking, this.serviceclass1, platform);
 
-        RegTransient analysis = RegTransient.builder()
-                .greedyPolicy(new BigDecimal("12"), new BigDecimal("0.005"))
-                .timeStep(new BigDecimal("0.02")).build();
-
-        TransientSolution<DeterministicEnablingState, Marking> solution = 
-                analysis.compute(p, m);
-       // RewardRate myReward = RewardRate.fromString("If(Pool==0,ArrivalRate1,0);If(AtService1<Replicas,Replicas-AtService1,0)"); 
-       var results = TransientSolution.computeRewards(false, solution, Reward.REJECTION_RATE);
-        new TransientSolutionViewer(results);
-
-        RegSteadyState analisi = RegSteadyState.builder().build();
+        /*RegSteadyState analisi = RegSteadyState.builder().build();
         SteadyStateSolution<Marking> baseSteadySolution = analisi.compute(p, m);
         SteadyStateSolution<RewardRate> finalRewardSolution = SteadyStateSolution.computeRewards(baseSteadySolution, s1.reward);
 
@@ -53,9 +43,46 @@ public class Experiments {
             if(rewardRate.toString().contains("Pool==0")){
                 double rejectionRate = steadyValue.doubleValue();
                 if (rejectionRate < 1.0)
-                    System.out.println("Reward: " + rewardRate + " = " + steadyValue + " capacity: " + capacity + " replicas: "+ replicas + " arrivalrate: " + arrivalrate + " servcerate: "+ servicerate);
+                    System.out.println("Reward: " + rewardRate + " = " + steadyValue + " capacity: " + capacity + " replicas: "+ replicas + " arrivalrate: " + arrivalrate + " servicerate: "+ servicerate);
             }
         }
-        return result;
+        return result;*/
+    }
+
+    public void replicaEffects(int max_replica, int max_capacity) {
+        for (int replicas=1; replicas<max_replica; replicas++){
+            Platform p = new Platform(max_capacity, replicas);
+            buildPetriNetSingleEndpoint(p);
+            transientAnalysis();
+            steadyStateAnalysis();
+        }
+    }
+
+    public void transientAnalysis(){
+        RegTransient analysis = RegTransient.builder()
+                .greedyPolicy(new BigDecimal("12"), new BigDecimal("0.005"))
+                .timeStep(new BigDecimal("0.02")).build();
+
+        TransientSolution<DeterministicEnablingState, Marking> solution = 
+                analysis.compute(this.petrinet, this.marking);
+       // RewardRate myReward = RewardRate.fromString("If(Pool==0,ArrivalRate1,0);If(AtService1<Replicas,Replicas-AtService1,0)"); 
+       var results = TransientSolution.computeRewards(false, solution, Reward.EXPRESSIONS);
+       new TransientSolutionViewer(results);
+    }
+
+    public void steadyStateAnalysis() {
+        RegSteadyState analisi = RegSteadyState.builder().build();
+        SteadyStateSolution<Marking> baseSteadySolution = analisi.compute(this.petrinet, this.marking);
+        SteadyStateSolution<RewardRate> finalRewardSolution = SteadyStateSolution.computeRewards(baseSteadySolution, Reward.EXPRESSIONS);
+
+        for (Map.Entry<RewardRate, BigDecimal> entry : finalRewardSolution.getSteadyState().entrySet()) {
+            RewardRate rewardRate = entry.getKey();
+            BigDecimal steadyValue = entry.getValue();
+            if(rewardRate.toString().contains("Pool==0")){
+                double rejectionRate = steadyValue.doubleValue();
+                if (rejectionRate < 1.0)
+                    System.out.println("Reward: " + rewardRate + " = " + steadyValue + " capacity: " );//+ capacity + " replicas: "+ replicas + " arrivalrate: " + arrivalrate + " servicerate: "+ servicerate);
+            }
+        }
     }
 }
