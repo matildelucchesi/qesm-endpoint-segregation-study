@@ -26,7 +26,7 @@ public class Experiments {
         this.result = result;
     }
 
-    public int addExperiment(Platform platform, ServiceClass s1) {
+    public int addExperiment(Platform platform, ServiceClass s1, int capacity, int replicas, int arrivalrate, int servicerate) {
         PetriNet p=new PetriNet();
         Marking m=new Marking();
         Endpoint1_replicas net=new Endpoint1_replicas();
@@ -38,29 +38,24 @@ public class Experiments {
 
         TransientSolution<DeterministicEnablingState, Marking> solution = 
                 analysis.compute(p, m);
-        TransientSolution<DeterministicEnablingState, RewardRate> rewardSolution = TransientSolution.computeRewards(false, solution, s1.reward);
-        // display transient probabilities
-        new TransientSolutionViewer(rewardSolution);
-        /* 
-        //prova analisi steady-state
-        Reward reward1=new Reward("If(Pool==0,ArrivalRate1,0);If(AtService1<Replicas,Replicas-AtService1,0)",0);
-        SteadyStateSolution mark=m;
-        SteadyStateSolution<RewardRate> analisi=SteadyStateSolution.computeRewards(m, reward1.reward); //rewardrate sarà tipo net.rewards, da fare
-        // (Assicurati di usare il builder del motore stazionario corretto per le STPN, es. RegSteadyState)
-        RegSteadyState steadyAnalysis = RegSteadyState.builder()
-                .epsilon(new BigDecimal("0.0001"))
-                .build();
+       // RewardRate myReward = RewardRate.fromString("If(Pool==0,ArrivalRate1,0);If(AtService1<Replicas,Replicas-AtService1,0)"); 
+       var results = TransientSolution.computeRewards(false, solution, Reward.REJECTION_RATE);
+        new TransientSolutionViewer(results);
 
-        SteadyStateSolution<Marking> baseSteadySolution = steadyAnalysis.compute(p, m);
-        String rewardExpression = "If(Pool==0,ArrivalRate1,0); If(AtService1<Replicas,Replicas-AtService1,0)";
-        SteadyStateSolution<RewardRate> finalRewardSolution = SteadyStateSolution.computeRewards(baseSteadySolution, rewardExpression);
+        RegSteadyState analisi = RegSteadyState.builder().build();
+        SteadyStateSolution<Marking> baseSteadySolution = analisi.compute(p, m);
+        SteadyStateSolution<RewardRate> finalRewardSolution = SteadyStateSolution.computeRewards(baseSteadySolution, s1.reward);
 
+        // 2. Prendi direttamente il valore numerico dalla mappa dei risultati a regime
         for (Map.Entry<RewardRate, BigDecimal> entry : finalRewardSolution.getSteadyState().entrySet()) {
             RewardRate rewardRate = entry.getKey();
             BigDecimal steadyValue = entry.getValue();
-            
-            System.out.println("Reward [" + rewardRate + "] a regime = " + steadyValue);
-        }*/
+            if(rewardRate.toString().contains("Pool==0")){
+                double rejectionRate = steadyValue.doubleValue();
+                if (rejectionRate < 1.0)
+                    System.out.println("Reward: " + rewardRate + " = " + steadyValue + " capacity: " + capacity + " replicas: "+ replicas + " arrivalrate: " + arrivalrate + " servcerate: "+ servicerate);
+            }
+        }
         return result;
     }
 }

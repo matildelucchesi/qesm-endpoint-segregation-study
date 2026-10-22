@@ -15,7 +15,7 @@ public class Main {
                         ServiceClass s1=new ServiceClass(arrivalRate, serviceRate, requirements, "If(Pool==0,ArrivalRate1,0);If(AtService1<Replicas,Replicas-AtService1,0)");
                         ServiceClass s2=new ServiceClass(arrivalRate, 50, requirements, "");
                         Experiments e=new Experiments(p,s1, s2, result);
-                        e.result=e.addExperiment(p, s1);
+                        e.result=e.addExperiment(p, s1, capacity, replicas, arrivalRate, serviceRate);
                     }
                 }
             }
