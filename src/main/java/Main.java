@@ -8,6 +8,8 @@ public class Main {
         //int result=0;
         Experiments e=new Experiments();
         e.replicaEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY);
+        e.capacityEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY);
+        e.arrivalRateEffects(Constants.ARRIVAL_RATE2,Constants.MAX_REPLICAS, Constants.MAX_CAPACITY);
         //capacità va lasciata invariata a 5?
         /*for (int capacity=1;capacity<=5;capacity++){
             for (int replicas=1; replicas<=5; replicas++){

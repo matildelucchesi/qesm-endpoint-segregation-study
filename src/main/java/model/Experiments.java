@@ -33,27 +33,30 @@ public class Experiments {
         this.petrinet = new PetriNet();
         this.marking = new Marking();
         Endpoint1_replicas.build(this.petrinet, this.marking, this.serviceclass1, platform);
-
-        /*RegSteadyState analisi = RegSteadyState.builder().build();
-        SteadyStateSolution<Marking> baseSteadySolution = analisi.compute(p, m);
-        SteadyStateSolution<RewardRate> finalRewardSolution = SteadyStateSolution.computeRewards(baseSteadySolution, s1.reward);
-
-        // 2. Prendi direttamente il valore numerico dalla mappa dei risultati a regime
-        for (Map.Entry<RewardRate, BigDecimal> entry : finalRewardSolution.getSteadyState().entrySet()) {
-            RewardRate rewardRate = entry.getKey();
-            BigDecimal steadyValue = entry.getValue();
-            if(rewardRate.toString().contains("Pool==0")){
-                double rejectionRate = steadyValue.doubleValue();
-                if (rejectionRate < 1.0)
-                    System.out.println("Reward: " + rewardRate + " = " + steadyValue + " capacity: " + capacity + " replicas: "+ replicas + " arrivalrate: " + arrivalrate + " servicerate: "+ servicerate);
-            }
-        }
-        return result;*/
     }
 
     public void replicaEffects(int max_replica, int max_capacity) {
         for (int replicas=1; replicas<=max_replica; replicas++){
             Platform p = new Platform(max_capacity, replicas);
+            buildPetriNetSingleEndpoint(p);
+            transientAnalysis();
+            steadyStateAnalysis();
+        }
+    }
+
+    public void capacityEffects(int max_replica, int max_capacity){
+        for (int capacity=1; capacity<=max_capacity; capacity++){
+            Platform p = new Platform(capacity, max_replica);
+            buildPetriNetSingleEndpoint(p);
+            transientAnalysis();
+            steadyStateAnalysis();
+        }
+    }
+
+    public void arrivalRateEffects(int max_rate, int max_replica, int max_capacity){
+        Platform p = new Platform(max_capacity, max_replica);
+        for (int rate=1; rate<=max_rate; rate++){
+            this.serviceclass1.arrivalRate=rate;
             buildPetriNetSingleEndpoint(p);
             transientAnalysis();
             steadyStateAnalysis();
@@ -67,9 +70,8 @@ public class Experiments {
 
         TransientSolution<DeterministicEnablingState, Marking> solution = 
                 analysis.compute(this.petrinet, this.marking);
-       // RewardRate myReward = RewardRate.fromString("If(Pool==0,ArrivalRate1,0);If(AtService1<Replicas,Replicas-AtService1,0)"); 
        var results = TransientSolution.computeRewards(false, solution, Reward.EXPRESSIONS);
-       new TransientSolutionViewer(results);
+       //new TransientSolutionViewer(results);
     }
 
     public void steadyStateAnalysis() {
@@ -83,7 +85,7 @@ public class Experiments {
             if(rewardRate.toString().contains("Pool==0")){
                 double rejectionRate = steadyValue.doubleValue();
                 if (rejectionRate < 1.0)
-                    System.out.println("Reward: " + rewardRate + " = " + steadyValue + " capacity: " );//+ capacity + " replicas: "+ replicas + " arrivalrate: " + arrivalrate + " servicerate: "+ servicerate);
+                    System.out.println("Reward: " + rewardRate + " = " + steadyValue); // + " capacity: " //+ capacity + " replicas: "+ replicas + " arrivalrate: " + arrivalrate + " servicerate: "+ servicerate);
             }
         }
     }
