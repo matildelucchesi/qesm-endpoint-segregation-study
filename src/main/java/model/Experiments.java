@@ -1,7 +1,16 @@
 package model;
+import java.awt.BasicStroke;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 
+import org.jfree.chart.ChartUtils;
+import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
+import org.jfree.data.xy.XYSeries;
+import org.jfree.data.xy.XYSeriesCollection;
 import org.oristool.models.stpn.RewardRate;
 import org.oristool.models.stpn.SteadyStateSolution;
 import org.oristool.models.stpn.TransientSolution;
@@ -19,6 +28,7 @@ public class Experiments {
     public int result; //non so se int è il tipo giusto
     private PetriNet petrinet;
     private Marking marking;
+    private SteadyStateSolution<RewardRate> steadyRewards;
     
     public Experiments() {
         this.serviceclass1 = new ServiceClass(Constants.ARRIVAL_RATE1, Constants.SERVICE_RATE1, Constants.REQUIREMENTS);
@@ -32,6 +42,7 @@ public class Experiments {
         // Ogni configurazione deve avere una rete e una marcatura indipendenti.
         this.petrinet = new PetriNet();
         this.marking = new Marking();
+        this.steadyRewards = null;
         Endpoint1_replicas.build(this.petrinet, this.marking, this.serviceclass1, platform);
         System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
                 platform.capacity, platform.replicas, platform.capacity * platform.replicas);
@@ -97,16 +108,61 @@ public class Experiments {
         TransientSolution<DeterministicEnablingState, Marking> solution = 
                 analysis.compute(this.petrinet, this.marking);
        var results = TransientSolution.computeRewards(false, solution, Reward.EXPRESSIONS);
-       System.out.println("[TRANSIENTE] Calcolo terminato. Grafico disattivato; campioni non stampati.");
+       saveTransientChart(results);
+       System.out.println("[TRANSIENTE] Calcolo terminato. Grafico salvato; campioni non stampati.");
        //new TransientSolutionViewer(results);
+    }
+
+    private <R> void saveTransientChart(TransientSolution<R, RewardRate> results) {
+        // Percorso relativo alla working directory: avviare dalla cartella del progetto.
+        Path directory = Path.of("output", "grafici");
+        try {
+            Files.createDirectories(directory);
+            String prefix = String.format("transiente-cap%d-rep%d-arr%d-srv%d-",
+                    marking.getTokens("Capacity"), marking.getTokens("Replicas"),
+                    marking.getTokens("ArrivalRate1"), marking.getTokens("ServiceRate1"));
+            var chart = TransientSolutionViewer.solutionChart(results).getChart();
+            chart.setTitle(String.format("Transiente - capacity=%d, replicas=%d, arrivalRate=%d, serviceRate=%d/100",
+                    marking.getTokens("Capacity"), marking.getTokens("Replicas"),
+                    marking.getTokens("ArrivalRate1"), marking.getTokens("ServiceRate1")));
+            // Una serie orizzontale per reward: stesso colore del transiente, tratto diverso.
+            var plot = chart.getXYPlot();
+            plot.getDomainAxis().setLabel("Tempo (unita del modello)");
+            plot.getRangeAxis().setLabel("Valore medio della reward");
+            var references = new XYSeriesCollection();
+            var referenceRenderer = new XYLineAndShapeRenderer(true, false);
+            var equilibrium = getSteadyRewards().getSteadyState();
+            for (int i = 0; i < results.getColumnStates().size(); i++) {
+                RewardRate reward = results.getColumnStates().get(i);
+                double value = equilibrium.entrySet().stream()
+                        .filter(entry -> entry.getKey().toString().equals(reward.toString()))
+                        .map(entry -> entry.getValue().doubleValue())
+                        .findFirst().orElseThrow(() -> new IllegalStateException(
+                                "Valore a regime mancante per " + reward));
+                var reference = new XYSeries("Regime: " + reward);
+                reference.add(0.0, value);
+                reference.add(results.getTimeLimit().doubleValue(), value);
+                references.addSeries(reference);
+                referenceRenderer.setSeriesPaint(i, plot.getRenderer().getItemPaint(i, 0));
+                referenceRenderer.setSeriesStroke(i, new BasicStroke(2.0f,
+                        BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10.0f,
+                        new float[] {8.0f, 6.0f}, 0.0f));
+            }
+            plot.setDataset(1, references);
+            plot.setRenderer(1, referenceRenderer);
+            // Il suffisso univoco evita di sovrascrivere i grafici delle prove precedenti.
+            Path file = Files.createTempFile(directory, prefix, ".png");
+            ChartUtils.saveChartAsPNG(file.toFile(), chart, 1200, 700);
+            System.out.println("[TRANSIENTE] Grafico salvato: " + file.toAbsolutePath());
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Impossibile salvare il grafico transiente in "
+                    + directory.toAbsolutePath(), exception);
+        }
     }
 
     public void steadyStateAnalysis() {
         // Questi sono valori medi nel lungo periodo, non campioni del transiente.
-        System.out.println("[REGIME] Avvio del calcolo dei valori medi nel lungo periodo.");
-        RegSteadyState analisi = RegSteadyState.builder().build();
-        SteadyStateSolution<Marking> baseSteadySolution = analisi.compute(this.petrinet, this.marking);
-        SteadyStateSolution<RewardRate> finalRewardSolution = SteadyStateSolution.computeRewards(baseSteadySolution, Reward.EXPRESSIONS);
+        var finalRewardSolution = getSteadyRewards();
 
         for (Map.Entry<RewardRate, BigDecimal> entry : finalRewardSolution.getSteadyState().entrySet()) {
             RewardRate rewardRate = entry.getKey();
@@ -117,5 +173,17 @@ public class Experiments {
             System.out.println("         Espressione: " + rewardRate);
         }
         System.out.println("[REGIME] Calcolo terminato. Fine configurazione.");
+    }
+
+    private SteadyStateSolution<RewardRate> getSteadyRewards() {
+        // Riutilizza il risultato per il grafico e la stampa della stessa configurazione.
+        if (steadyRewards != null) {
+            return steadyRewards;
+        }
+        System.out.println("[REGIME] Avvio del calcolo dei valori medi nel lungo periodo.");
+        RegSteadyState analisi = RegSteadyState.builder().build();
+        SteadyStateSolution<Marking> baseSteadySolution = analisi.compute(this.petrinet, this.marking);
+        steadyRewards = SteadyStateSolution.computeRewards(baseSteadySolution, Reward.EXPRESSIONS);
+        return steadyRewards;
     }
 }
