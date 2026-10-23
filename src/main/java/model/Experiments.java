@@ -35,9 +35,8 @@ public class Experiments {
         Endpoint1_replicas.build(this.petrinet, this.marking, this.serviceclass1, platform);
         System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
                 platform.capacity, platform.replicas, platform.capacity * platform.replicas);
-        System.out.printf("Arrivi=%d richieste/unita di tempo; servizio per replica=%.2f (parametro=%d / 100)%n",
-                this.serviceclass1.arrivalRate, this.serviceclass1.serviceRate / 100.0,
-                this.serviceclass1.serviceRate);
+        System.out.printf("Arrivi=%d richieste/unita di tempo; tasso di servizio: %d",
+                this.serviceclass1.arrivalRate, this.serviceclass1.serviceRate);
     }
 
     public void replicaEffects(int max_replica, int max_capacity) {
@@ -62,10 +61,11 @@ public class Experiments {
         }
     }
 
-    public void arrivalRateEffects(int max_rate, int max_replica, int max_capacity){
+    public void arrivalRateEffects(int max_rate, int max_replica, int max_capacity, int service_rate){
         // Varia il tasso di arrivo; capacita e repliche rimangono fisse.
         System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI ARRIVO ===");
         Platform p = new Platform(max_capacity, max_replica);
+        this.serviceclass1.serviceRate=service_rate;
         for (int rate=1; rate<=max_rate; rate++){
             this.serviceclass1.arrivalRate=rate;
             buildPetriNetSingleEndpoint(p);
@@ -74,11 +74,24 @@ public class Experiments {
         }
     }
 
+    public void serviceRateEffects(int max_service_rate, int max_replica, int max_capacity, int arrival_rate){
+        // Varia il tasso di arrivo; capacita e repliche rimangono fisse.
+        System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI SERVIZIO ===");
+        Platform p = new Platform(max_capacity, max_replica);
+        this.serviceclass1.arrivalRate=arrival_rate;
+        for (int rate=15; rate<=max_service_rate; rate=rate+5){
+            this.serviceclass1.serviceRate=rate;
+            buildPetriNetSingleEndpoint(p);
+            transientAnalysis();
+            steadyStateAnalysis();
+        }
+    }
+
     public void transientAnalysis(){
         // Le reward istantanee descrivono l'evoluzione nel tempo.
-        System.out.println("[TRANSIENTE] Avvio: intervallo 0-12, passo 0.02, soglia greedy 0.005.");
+        System.out.println("[TRANSIENTE] Avvio: intervallo 0-30, passo 0.02, soglia greedy 0.005.");
         RegTransient analysis = RegTransient.builder()
-                .greedyPolicy(new BigDecimal("12"), new BigDecimal("0.005"))
+                .greedyPolicy(new BigDecimal("30"), new BigDecimal("0.005"))
                 .timeStep(new BigDecimal("0.02")).build();
 
         TransientSolution<DeterministicEnablingState, Marking> solution = 
