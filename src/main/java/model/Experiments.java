@@ -38,30 +38,36 @@ public class Experiments {
         this.marking=new Marking();
     }
 
-    //secondo me qui gli va passata la service class per capire se stiamo parlando dell'endpoint 1 o 2. se si fa un if si può anche 
-    //evitare di usare la funzione sotto buildPetriNetSharedEndpoint e costruire in base all'if, un oggetto di tipo endpoint condivisi o no
+    private ServiceClass serviceClassFor(EndpointType endpoint) {
+        return switch (endpoint) {
+            case ENDPOINT1 -> serviceclass1;
+            case ENDPOINT2 -> serviceclass2;
+        };
+    }
+
     public void buildPetriNetSingleEndpoint(Platform platform, EndpointType endpoint) {
         // Ogni configurazione deve avere una rete e una marcatura indipendenti.
         this.petrinet = new PetriNet();
         this.marking = new Marking();
         this.steadyRewards = null;
 
+        ServiceClass selectedClass = serviceClassFor(endpoint);
         switch (endpoint) {
             case ENDPOINT1:
                 Endpoint1_replicas.build(
-                        petrinet, marking, serviceclass1, platform);
+                        petrinet, marking, selectedClass, platform);
                 break;
 
             case ENDPOINT2:
                 Endpoint2_replicas.build(
-                        petrinet, marking, serviceclass2, platform);
+                        petrinet, marking, selectedClass, platform);
                 break;
         }
 
         System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
                 platform.capacity, platform.replicas, platform.capacity * platform.replicas);
         System.out.printf("Arrivi=%d richieste/unita di tempo; tasso di servizio: %d",
-                this.serviceclass1.arrivalRate, this.serviceclass1.serviceRate);
+                selectedClass.arrivalRate, selectedClass.serviceRate);
     }
 
     public void buildPetriNetSharedEndpoint(Platform platform) {
@@ -76,53 +82,71 @@ public class Experiments {
                 //this.serviceclass1.arrivalRate, this.serviceclass1.serviceRate);
     }
 
+    // Compatibilita con le chiamate precedenti: singolo endpoint 2.
     public void replicaEffects(int max_replica, int max_capacity) {
+        replicaEffects(max_replica, max_capacity, EndpointType.ENDPOINT2);
+    }
+
+    public void replicaEffects(int max_replica, int max_capacity, EndpointType endpoint) {
         // Varia il numero di repliche; la capacita per replica rimane fissa.
         System.out.println("\n=== STUDIO: EFFETTO DEL NUMERO DI REPLICHE ===");
         for (int replicas=1; replicas<=max_replica; replicas++){
             Platform p = new Platform(max_capacity, replicas);
-            buildPetriNetSingleEndpoint(p, EndpointType.ENDPOINT2);
-            //buildPetriNetSharedEndpoint(p);
+            buildPetriNetSingleEndpoint(p, endpoint);
             transientAnalysis(ExperimentType.REPLICAS);
             steadyStateAnalysis();
         }
     }
 
-    public void capacityEffects(int max_replica, int max_capacity){
+    // Compatibilita con le chiamate precedenti: singolo endpoint 2.
+    public void capacityEffects(int max_replica, int max_capacity) {
+        capacityEffects(max_replica, max_capacity, EndpointType.ENDPOINT2);
+    }
+
+    public void capacityEffects(int max_replica, int max_capacity, EndpointType endpoint) {
         // Varia la capacita per replica; il numero di repliche rimane fisso.
         System.out.println("\n=== STUDIO: EFFETTO DELLA CAPACITA ===");
         for (int capacity=1; capacity<=max_capacity; capacity++){
             Platform p = new Platform(capacity, max_replica);
-            buildPetriNetSingleEndpoint(p, EndpointType.ENDPOINT2);
-            //buildPetriNetSharedEndpoint(p);
+            buildPetriNetSingleEndpoint(p, endpoint);
             transientAnalysis(ExperimentType.CAPACITY);
             steadyStateAnalysis();
         }
     }
 
-    public void arrivalRateEffects(int max_rate, int max_replica, int max_capacity, int service_rate){
+    // Compatibilita con le chiamate precedenti: singolo endpoint 2.
+    public void arrivalRateEffects(int max_rate, int max_replica, int max_capacity, int service_rate) {
+        arrivalRateEffects(max_rate, max_replica, max_capacity, service_rate, EndpointType.ENDPOINT2);
+    }
+
+    public void arrivalRateEffects(int max_rate, int max_replica, int max_capacity, int service_rate, EndpointType endpoint) {
         // Varia il tasso di arrivo; capacita e repliche rimangono fisse.
         System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI ARRIVO ===");
+        ServiceClass selectedClass = serviceClassFor(endpoint);
         Platform p = new Platform(max_capacity, max_replica);
-        this.serviceclass1.serviceRate=service_rate;
+        selectedClass.serviceRate=service_rate;
         for (int rate=1; rate<=max_rate; rate++){
-            this.serviceclass1.arrivalRate=rate;
-            buildPetriNetSingleEndpoint(p, EndpointType.ENDPOINT2);
-            //buildPetriNetSharedEndpoint(p);
+            selectedClass.arrivalRate=rate;
+            buildPetriNetSingleEndpoint(p, endpoint);
             transientAnalysis(ExperimentType.ARRIVAL_RATE);
             steadyStateAnalysis();
         }
     }
 
-    public void serviceRateEffects(int max_service_rate, int max_replica, int max_capacity, int arrival_rate){
+    // Compatibilita con le chiamate precedenti: singolo endpoint 2.
+    public void serviceRateEffects(int max_service_rate, int max_replica, int max_capacity, int arrival_rate) {
+        serviceRateEffects(max_service_rate, max_replica, max_capacity, arrival_rate, EndpointType.ENDPOINT2);
+    }
+
+    public void serviceRateEffects(int max_service_rate, int max_replica, int max_capacity, int arrival_rate, EndpointType endpoint) {
         // Varia il tasso di arrivo; capacita e repliche rimangono fisse.
         System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI SERVIZIO ===");
+        ServiceClass selectedClass = serviceClassFor(endpoint);
         Platform p = new Platform(max_capacity, max_replica);
-        this.serviceclass1.arrivalRate=arrival_rate;
+        selectedClass.arrivalRate=arrival_rate;
         for (int rate=15; rate<=max_service_rate; rate=rate+5){
-            this.serviceclass1.serviceRate=rate;
-            buildPetriNetSingleEndpoint(p, EndpointType.ENDPOINT2);
-            //buildPetriNetSharedEndpoint(p);
+            selectedClass.serviceRate=rate;
+            buildPetriNetSingleEndpoint(p, endpoint);
             transientAnalysis(ExperimentType.SERVICE_RATE);
             steadyStateAnalysis();
         }

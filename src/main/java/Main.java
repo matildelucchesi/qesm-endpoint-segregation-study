@@ -1,5 +1,6 @@
 import model.Constants;
 import model.Experiments;
+import model.EndpointType;
 import model.Platform;
 import model.ServiceClass;
 
@@ -24,11 +25,12 @@ public class Main {
 
 
          
-        //esperimenti endpoint condivisi
-        e.replicaEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY);
-        e.capacityEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY);
-        e.arrivalRateEffects(Constants.ARRIVAL_RATE2,Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.SERVICE_RATE1);
-        e.serviceRateEffects(Constants.SERVICE_RATE2,Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.ARRIVAL_RATE1);
+        // Esperimenti sul singolo endpoint scelto.
+        EndpointType endpoint = EndpointType.ENDPOINT2;
+        e.replicaEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, endpoint);
+        e.capacityEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, endpoint);
+        e.arrivalRateEffects(Constants.ARRIVAL_RATE2,Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.SERVICE_RATE1, endpoint);
+        e.serviceRateEffects(Constants.SERVICE_RATE2,Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.ARRIVAL_RATE1, endpoint);
         
 
 
