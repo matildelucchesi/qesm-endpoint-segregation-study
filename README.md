@@ -17,5 +17,25 @@ mvn verify
 java -cp target/classes Main
 ```
 
-Il codice è uno scheletro degli esperimenti: `addExperiment` restituisce il risultato ricevuto e `requirements` è attualmente `null`, in attesa della sua definizione. Il programma non stampa risultati.
+## Grafici degli esperimenti
+
+Ogni analisi transiente salva un PNG in `output/grafici/`, con nome univoco che
+identifica il modello, la capacità, le repliche e i tassi degli endpoint presenti.
+Lo stesso layout viene mostrato nella finestra, quando è disponibile un ambiente grafico.
+Con `-Djava.awt.headless=true` si generano soltanto i PNG.
+
+Il grafico principale mostra il tasso medio di rifiuto e il numero medio di
+repliche inattive, con i valori a regime tratteggiati. Sulla destra compaiono
+i parametri effettivi della configurazione, separati per endpoint; nel modello
+condiviso repliche e capacità appartengono allo stesso pool.
+
+I due dettagli inferiori sono sempre presenti, con scale lineari indipendenti:
+le curve sono continue, i regimi tratteggiati e la fascia colorata evidenzia la
+distanza dal regime. Lo spessore verticale della fascia al tempo `t` corrisponde
+a `|r(t) - r_inf|`; l'area complessiva non è lo scarto istantaneo.
+Il service rate effettivo è il parametro `ServiceRate` diviso per 100.
+
+Il layout è comune agli studi su repliche, capacità, arrival rate e service rate,
+e alle analisi dirette dei modelli singolo e condiviso. Le reward vengono scelte
+in base agli endpoint presenti nella rete.
 
