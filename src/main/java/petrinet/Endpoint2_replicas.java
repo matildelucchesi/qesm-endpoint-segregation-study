@@ -10,8 +10,11 @@ import org.oristool.petrinet.PetriNet;
 import org.oristool.petrinet.Place;
 import org.oristool.petrinet.Transition;
 
+import model.Platform;
+import model.ServiceClass;
+
 public class Endpoint2_replicas {
-  public static void build(PetriNet net, Marking marking) {
+  public static void build(PetriNet net, Marking marking,  ServiceClass s, Platform p) {
 
     //Generating Nodes
     Place ArrivalRate2 = net.addPlace("ArrivalRate2");
@@ -40,14 +43,14 @@ public class Endpoint2_replicas {
     net.addPrecondition(Pool, accept2);
 
     //Generating Properties
-    marking.setTokens(ArrivalRate2, 4);
+    marking.setTokens(ArrivalRate2, s.arrivalRate);
     marking.setTokens(AtService2, 0);
     marking.setTokens(AtStart, 1);
-    marking.setTokens(Capacity, 5);
-    marking.setTokens(Pool, 20);
-    marking.setTokens(Replicas, 4);
+    marking.setTokens(Capacity, p.capacity);
+    marking.setTokens(Pool, p.capacity*p.replicas);
+    marking.setTokens(Replicas, p.replicas);
     marking.setTokens(RequestPending2, 0);
-    marking.setTokens(ServiceRate2, 50);
+    marking.setTokens(ServiceRate2, s.serviceRate);
     accept2.addFeature(StochasticTransitionFeature.newDeterministicInstance(new BigDecimal("0"), MarkingExpr.from("1", net)));
     accept2.addFeature(new Priority(0));
     arrival2.addFeature(StochasticTransitionFeature.newExponentialInstance(new BigDecimal("1"), MarkingExpr.from("ArrivalRate2", net)));
