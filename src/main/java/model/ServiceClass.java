@@ -10,4 +10,7 @@ public class ServiceClass {
         this.serviceRate = serviceRate;
         this.requirements = requirements;
     }
-}
+};
+
+
+

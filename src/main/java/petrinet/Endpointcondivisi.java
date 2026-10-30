@@ -10,8 +10,12 @@ import org.oristool.petrinet.PetriNet;
 import org.oristool.petrinet.Place;
 import org.oristool.petrinet.Transition;
 
+import model.Platform;
+import model.ServiceClass;
+import model.ServiceClassShared;
+
 public class Endpointcondivisi {
-  public static void build(PetriNet net, Marking marking) {
+  public static void build(PetriNet net, Marking marking, ServiceClassShared s, Platform p) {
 
     //Generating Nodes
     Place ArrivalRate1 = net.addPlace("ArrivalRate1");
@@ -56,18 +60,18 @@ public class Endpointcondivisi {
     net.addPrecondition(Pool, accept1);
 
     //Generating Properties
-    marking.setTokens(ArrivalRate1, 1);
-    marking.setTokens(ArrivalRate2, 4);
+    marking.setTokens(ArrivalRate1, s.arrivalRate1);
+    marking.setTokens(ArrivalRate2, s.arrivalRate2);
     marking.setTokens(AtService1, 0);
     marking.setTokens(AtService2, 0);
     marking.setTokens(AtStart, 1);
-    marking.setTokens(Capacity, 5);
-    marking.setTokens(Pool, 20);
-    marking.setTokens(Replicas, 16);
+    marking.setTokens(Capacity, p.capacity);
+    marking.setTokens(Pool, p.capacity*p.replicas);
+    marking.setTokens(Replicas, p.replicas);
     marking.setTokens(RequestPending1, 0);
     marking.setTokens(RequestPending2, 0);
-    marking.setTokens(ServiceRate1, 25);
-    marking.setTokens(ServiceRate2, 50);
+    marking.setTokens(ServiceRate1, s.serviceRate1);
+    marking.setTokens(ServiceRate2, s.serviceRate2);
     accept1.addFeature(StochasticTransitionFeature.newDeterministicInstance(new BigDecimal("0"), MarkingExpr.from("1", net)));
     accept1.addFeature(new Priority(0));
     accept2.addFeature(StochasticTransitionFeature.newDeterministicInstance(new BigDecimal("0"), MarkingExpr.from("1", net)));

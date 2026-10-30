@@ -22,9 +22,11 @@ import org.oristool.petrinet.Marking;
 import org.oristool.petrinet.PetriNet;
 
 import petrinet.Endpoint1_replicas;
+import petrinet.Endpointcondivisi;
 
 public class Experiments {
     private ServiceClass serviceclass1, serviceclass2;
+    private ServiceClassShared serviceclass;
     public int result; //non so se int è il tipo giusto
     private PetriNet petrinet;
     private Marking marking;
@@ -33,16 +35,20 @@ public class Experiments {
     public Experiments() {
         this.serviceclass1 = new ServiceClass(Constants.ARRIVAL_RATE1, Constants.SERVICE_RATE1, Constants.REQUIREMENTS);
         this.serviceclass2 = new ServiceClass(Constants.ARRIVAL_RATE2, Constants.SERVICE_RATE2, Constants.REQUIREMENTS);
+        this.serviceclass = new ServiceClassShared(Constants.ARRIVAL_RATE1, Constants.ARRIVAL_RATE2, Constants.SERVICE_RATE1, Constants.SERVICE_RATE2, Constants.REQUIREMENTS);
         //this.result = result;
         this.petrinet=new PetriNet();
         this.marking=new Marking();
     }
 
+    //secondo me qui gli va passata la service class per capire se stiamo parlando dell'endpoint 1 o 2. se si fa un if si può anche 
+    //evitare di usare la funzione sotto buildPetriNetSharedEndpoint e costruire in base all'if, un oggetto di tipo endpoint condivisi o no
     public void buildPetriNetSingleEndpoint(Platform platform) {
         // Ogni configurazione deve avere una rete e una marcatura indipendenti.
         this.petrinet = new PetriNet();
         this.marking = new Marking();
         this.steadyRewards = null;
+        //if qui per capire il tipo
         Endpoint1_replicas.build(this.petrinet, this.marking, this.serviceclass1, platform);
         System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
                 platform.capacity, platform.replicas, platform.capacity * platform.replicas);
@@ -50,12 +56,25 @@ public class Experiments {
                 this.serviceclass1.arrivalRate, this.serviceclass1.serviceRate);
     }
 
+    public void buildPetriNetSharedEndpoint(Platform platform) {
+        // Ogni configurazione deve avere una rete e una marcatura indipendenti.
+        this.petrinet = new PetriNet();
+        this.marking = new Marking();
+        this.steadyRewards = null;
+        Endpointcondivisi.build(this.petrinet, this.marking, this.serviceclass, platform);
+        System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
+                platform.capacity, platform.replicas, platform.capacity * platform.replicas);
+        //System.out.printf("Arrivi=%d richieste/unita di tempo; tasso di servizio: %d",
+                //this.serviceclass1.arrivalRate, this.serviceclass1.serviceRate);
+    }
+
     public void replicaEffects(int max_replica, int max_capacity) {
         // Varia il numero di repliche; la capacita per replica rimane fissa.
         System.out.println("\n=== STUDIO: EFFETTO DEL NUMERO DI REPLICHE ===");
         for (int replicas=1; replicas<=max_replica; replicas++){
             Platform p = new Platform(max_capacity, replicas);
-            buildPetriNetSingleEndpoint(p);
+            //buildPetriNetSingleEndpoint(p);
+            buildPetriNetSharedEndpoint(p);
             transientAnalysis();
             steadyStateAnalysis();
         }
@@ -66,7 +85,8 @@ public class Experiments {
         System.out.println("\n=== STUDIO: EFFETTO DELLA CAPACITA ===");
         for (int capacity=1; capacity<=max_capacity; capacity++){
             Platform p = new Platform(capacity, max_replica);
-            buildPetriNetSingleEndpoint(p);
+            //buildPetriNetSingleEndpoint(p);
+            buildPetriNetSharedEndpoint(p);
             transientAnalysis();
             steadyStateAnalysis();
         }
@@ -79,7 +99,8 @@ public class Experiments {
         this.serviceclass1.serviceRate=service_rate;
         for (int rate=1; rate<=max_rate; rate++){
             this.serviceclass1.arrivalRate=rate;
-            buildPetriNetSingleEndpoint(p);
+            //buildPetriNetSingleEndpoint(p);
+            buildPetriNetSharedEndpoint(p);
             transientAnalysis();
             steadyStateAnalysis();
         }
@@ -92,7 +113,8 @@ public class Experiments {
         this.serviceclass1.arrivalRate=arrival_rate;
         for (int rate=15; rate<=max_service_rate; rate=rate+5){
             this.serviceclass1.serviceRate=rate;
-            buildPetriNetSingleEndpoint(p);
+            //buildPetriNetSingleEndpoint(p);
+            buildPetriNetSharedEndpoint(p);
             transientAnalysis();
             steadyStateAnalysis();
         }
@@ -103,14 +125,15 @@ public class Experiments {
         System.out.println("[TRANSIENTE] Avvio: intervallo 0-30, passo 0.02, soglia greedy 0.005.");
         RegTransient analysis = RegTransient.builder()
                 .greedyPolicy(new BigDecimal("30"), new BigDecimal("0.005"))
-                .timeStep(new BigDecimal("0.02")).build();
+                .timeStep(new BigDecimal("0.1")).build();
 
         TransientSolution<DeterministicEnablingState, Marking> solution = 
                 analysis.compute(this.petrinet, this.marking);
-       var results = TransientSolution.computeRewards(false, solution, Reward.EXPRESSIONS);
-       saveTransientChart(results);
+       //var results = TransientSolution.computeRewards(false, solution, Reward.EXPRESSIONS);
+       var results = TransientSolution.computeRewards(false, solution, "If(Pool==0,ArrivalRate1+ArrivalRate2,0);"+"If(AtService1+AtService2<Replicas,Replicas-AtService1-AtService2,0)");
+       //saveTransientChart(results);
        System.out.println("[TRANSIENTE] Calcolo terminato. Grafico salvato; campioni non stampati.");
-       //new TransientSolutionViewer(results);
+       new TransientSolutionViewer(results);
     }
 
     private <R> void saveTransientChart(TransientSolution<R, RewardRate> results) {
@@ -162,8 +185,7 @@ public class Experiments {
 
     public void steadyStateAnalysis() {
         // Questi sono valori medi nel lungo periodo, non campioni del transiente.
-        var finalRewardSolution = getSteadyRewards();
-
+        var finalRewardSolution = getSteadyRewards(); //perchè usa var?
         for (Map.Entry<RewardRate, BigDecimal> entry : finalRewardSolution.getSteadyState().entrySet()) {
             RewardRate rewardRate = entry.getKey();
             BigDecimal steadyValue = entry.getValue();
@@ -183,7 +205,8 @@ public class Experiments {
         System.out.println("[REGIME] Avvio del calcolo dei valori medi nel lungo periodo.");
         RegSteadyState analisi = RegSteadyState.builder().build();
         SteadyStateSolution<Marking> baseSteadySolution = analisi.compute(this.petrinet, this.marking);
-        steadyRewards = SteadyStateSolution.computeRewards(baseSteadySolution, Reward.EXPRESSIONS);
+        //steadyRewards = SteadyStateSolution.computeRewards(baseSteadySolution, Reward.EXPRESSIONS);
+        steadyRewards = SteadyStateSolution.computeRewards(baseSteadySolution, "If(Pool==0,ArrivalRate1+ArrivalRate2,0);If(AtService1+AtService2<Replicas,Replicas-AtService1-AtService2,0)");
         return steadyRewards;
     }
 }
