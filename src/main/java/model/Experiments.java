@@ -20,6 +20,7 @@ import org.oristool.petrinet.Marking;
 import org.oristool.petrinet.PetriNet;
 
 import petrinet.Endpoint1_replicas;
+import petrinet.Endpoint2_replicas;
 import petrinet.Endpointcondivisi;
 
 public class Experiments {
@@ -39,13 +40,24 @@ public class Experiments {
 
     //secondo me qui gli va passata la service class per capire se stiamo parlando dell'endpoint 1 o 2. se si fa un if si può anche 
     //evitare di usare la funzione sotto buildPetriNetSharedEndpoint e costruire in base all'if, un oggetto di tipo endpoint condivisi o no
-    public void buildPetriNetSingleEndpoint(Platform platform) {
+    public void buildPetriNetSingleEndpoint(Platform platform, EndpointType endpoint) {
         // Ogni configurazione deve avere una rete e una marcatura indipendenti.
         this.petrinet = new PetriNet();
         this.marking = new Marking();
         this.steadyRewards = null;
-        //if qui per capire il tipo
-        Endpoint1_replicas.build(this.petrinet, this.marking, this.serviceclass1, platform);
+
+        switch (endpoint) {
+            case ENDPOINT1:
+                Endpoint1_replicas.build(
+                        petrinet, marking, serviceclass1, platform);
+                break;
+
+            case ENDPOINT2:
+                Endpoint2_replicas.build(
+                        petrinet, marking, serviceclass2, platform);
+                break;
+        }
+
         System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
                 platform.capacity, platform.replicas, platform.capacity * platform.replicas);
         System.out.printf("Arrivi=%d richieste/unita di tempo; tasso di servizio: %d",
@@ -69,8 +81,8 @@ public class Experiments {
         System.out.println("\n=== STUDIO: EFFETTO DEL NUMERO DI REPLICHE ===");
         for (int replicas=1; replicas<=max_replica; replicas++){
             Platform p = new Platform(max_capacity, replicas);
-            //buildPetriNetSingleEndpoint(p);
-            buildPetriNetSharedEndpoint(p);
+            buildPetriNetSingleEndpoint(p, EndpointType.ENDPOINT2);
+            //buildPetriNetSharedEndpoint(p);
             transientAnalysis();
             steadyStateAnalysis();
         }
