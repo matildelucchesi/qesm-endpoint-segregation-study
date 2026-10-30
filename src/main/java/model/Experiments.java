@@ -26,7 +26,6 @@ import petrinet.Endpointcondivisi;
 
 public class Experiments {
     private ServiceClass serviceclass1, serviceclass2;
-    private ServiceClassShared serviceclass;
     public int result; //non so se int è il tipo giusto
     private PetriNet petrinet;
     private Marking marking;
@@ -35,7 +34,6 @@ public class Experiments {
     public Experiments() {
         this.serviceclass1 = new ServiceClass(Constants.ARRIVAL_RATE1, Constants.SERVICE_RATE1, Constants.REQUIREMENTS);
         this.serviceclass2 = new ServiceClass(Constants.ARRIVAL_RATE2, Constants.SERVICE_RATE2, Constants.REQUIREMENTS);
-        this.serviceclass = new ServiceClassShared(Constants.ARRIVAL_RATE1, Constants.ARRIVAL_RATE2, Constants.SERVICE_RATE1, Constants.SERVICE_RATE2, Constants.REQUIREMENTS);
         //this.result = result;
         this.petrinet=new PetriNet();
         this.marking=new Marking();
@@ -61,7 +59,7 @@ public class Experiments {
         this.petrinet = new PetriNet();
         this.marking = new Marking();
         this.steadyRewards = null;
-        Endpointcondivisi.build(this.petrinet, this.marking, this.serviceclass, platform);
+        Endpointcondivisi.build(this.petrinet, this.marking, this.serviceclass1, this.serviceclass2, platform);
         System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
                 platform.capacity, platform.replicas, platform.capacity * platform.replicas);
         //System.out.printf("Arrivi=%d richieste/unita di tempo; tasso di servizio: %d",
@@ -129,9 +127,9 @@ public class Experiments {
 
         TransientSolution<DeterministicEnablingState, Marking> solution = 
                 analysis.compute(this.petrinet, this.marking);
-       //var results = TransientSolution.computeRewards(false, solution, Reward.EXPRESSIONS);
-       var results = TransientSolution.computeRewards(false, solution, "If(Pool==0,ArrivalRate1+ArrivalRate2,0);"+"If(AtService1+AtService2<Replicas,Replicas-AtService1-AtService2,0)");
-       //saveTransientChart(results);
+       //var results = TransientSolution.computeRewards(false, solution, Reward.REWARD_SINGLE_ENDPOINT);
+       var results = TransientSolution.computeRewards(false, solution, Reward.REWARD_SHARED_ENDPOINT);
+       saveTransientChart(results);
        System.out.println("[TRANSIENTE] Calcolo terminato. Grafico salvato; campioni non stampati.");
        new TransientSolutionViewer(results);
     }
@@ -205,8 +203,8 @@ public class Experiments {
         System.out.println("[REGIME] Avvio del calcolo dei valori medi nel lungo periodo.");
         RegSteadyState analisi = RegSteadyState.builder().build();
         SteadyStateSolution<Marking> baseSteadySolution = analisi.compute(this.petrinet, this.marking);
-        //steadyRewards = SteadyStateSolution.computeRewards(baseSteadySolution, Reward.EXPRESSIONS);
-        steadyRewards = SteadyStateSolution.computeRewards(baseSteadySolution, "If(Pool==0,ArrivalRate1+ArrivalRate2,0);If(AtService1+AtService2<Replicas,Replicas-AtService1-AtService2,0)");
+        //steadyRewards = SteadyStateSolution.computeRewards(baseSteadySolution, Reward.REWARD_SINGLE_ENDPOINT);
+        steadyRewards = SteadyStateSolution.computeRewards(baseSteadySolution, Reward.REWARD_SHARED_ENDPOINT);
         return steadyRewards;
     }
 }
