@@ -28,6 +28,7 @@ public class Experiments {
     public int result; //non so se int è il tipo giusto
     private PetriNet petrinet;
     private Marking marking;
+    private EndpointType endpointType;
     private SteadyStateSolution<RewardRate> steadyRewards;
     
     public Experiments() {
@@ -76,6 +77,7 @@ public class Experiments {
                 break;
         }
 
+        this.endpointType = endpoint;
         System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
                 platform.capacity, platform.replicas, platform.capacity * platform.replicas);
         System.out.printf("Arrivi=%d richieste/unita di tempo; tasso di servizio: %d",
@@ -87,6 +89,7 @@ public class Experiments {
         this.petrinet = new PetriNet();
         this.marking = new Marking();
         this.steadyRewards = null;
+        this.endpointType = EndpointType.SHARED_ENDPOINTS;
         Endpointcondivisi.build(this.petrinet, this.marking, this.serviceclass1, this.serviceclass2, platform);
         System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
                 platform.capacity, platform.replicas, platform.capacity * platform.replicas);
@@ -177,18 +180,18 @@ public class Experiments {
     }
 
     private boolean isSharedEndpoint() {
-        return petrinet.getPlace("ArrivalRate1") != null
-                && petrinet.getPlace("ArrivalRate2") != null;
+        return endpointType == EndpointType.SHARED_ENDPOINTS;
     }
 
     private int singleEndpointNumber() {
-        return petrinet.getPlace("ArrivalRate1") != null ? 1 : 2;
+        return endpointType == EndpointType.ENDPOINT2 ? 2 : 1;
     }
 
     private String rewardExpressions() {
-        return isSharedEndpoint() ? Reward.REWARD_SHARED_ENDPOINT : Reward.REWARD_SINGLE_ENDPOINT
-                .replace("ArrivalRate1", "ArrivalRate" + singleEndpointNumber())
-                .replace("AtService1", "AtService" + singleEndpointNumber());
+        if (endpointType == null) {
+            throw new IllegalStateException("Costruire la rete prima di calcolare le reward");
+        }
+        return Reward.forEndpoint(endpointType);
     }
 
     private void saveTransientChart(TransientCharts charts, ExperimentType experimentType) {
