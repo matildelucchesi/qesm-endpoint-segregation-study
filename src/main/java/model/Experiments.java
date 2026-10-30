@@ -40,12 +40,24 @@ public class Experiments {
 
     private ServiceClass serviceClassFor(EndpointType endpoint) {
         return switch (endpoint) {
-            case ENDPOINT1 -> serviceclass1;
+            // Nel caso condiviso gli studi sui tassi variano la classe 1; la classe 2 resta fissa.
+            case ENDPOINT1, SHARED_ENDPOINTS -> serviceclass1;
             case ENDPOINT2 -> serviceclass2;
         };
     }
 
+    /** Costruisce la configurazione selezionata per lo studio. */
+    public void buildPetriNet(Platform platform, EndpointType endpoint) {
+        switch (endpoint) {
+            case ENDPOINT1, ENDPOINT2 -> buildPetriNetSingleEndpoint(platform, endpoint);
+            case SHARED_ENDPOINTS -> buildPetriNetSharedEndpoint(platform);
+        }
+    }
+
     public void buildPetriNetSingleEndpoint(Platform platform, EndpointType endpoint) {
+        if (endpoint == EndpointType.SHARED_ENDPOINTS) {
+            throw new IllegalArgumentException("Per il pool condiviso usare buildPetriNet o buildPetriNetSharedEndpoint");
+        }
         // Ogni configurazione deve avere una rete e una marcatura indipendenti.
         this.petrinet = new PetriNet();
         this.marking = new Marking();
@@ -92,7 +104,7 @@ public class Experiments {
         System.out.println("\n=== STUDIO: EFFETTO DEL NUMERO DI REPLICHE ===");
         for (int replicas=1; replicas<=max_replica; replicas++){
             Platform p = new Platform(max_capacity, replicas);
-            buildPetriNetSingleEndpoint(p, endpoint);
+            buildPetriNet(p, endpoint);
             transientAnalysis(ExperimentType.REPLICAS);
             steadyStateAnalysis();
         }
@@ -108,7 +120,7 @@ public class Experiments {
         System.out.println("\n=== STUDIO: EFFETTO DELLA CAPACITA ===");
         for (int capacity=1; capacity<=max_capacity; capacity++){
             Platform p = new Platform(capacity, max_replica);
-            buildPetriNetSingleEndpoint(p, endpoint);
+            buildPetriNet(p, endpoint);
             transientAnalysis(ExperimentType.CAPACITY);
             steadyStateAnalysis();
         }
@@ -122,21 +134,21 @@ public class Experiments {
         selectedClass.serviceRate=service_rate;
         for (int rate=1; rate<=max_rate; rate++){
             selectedClass.arrivalRate=rate;
-            buildPetriNetSingleEndpoint(p, endpoint);
+            buildPetriNet(p, endpoint);
             transientAnalysis(ExperimentType.ARRIVAL_RATE);
             steadyStateAnalysis();
         }
     }
 
     public void serviceRateEffects(int max_service_rate, int max_replica, int max_capacity, int arrival_rate, EndpointType endpoint) {
-        // Varia il tasso di arrivo; capacita e repliche rimangono fisse.
+        // Varia il tasso di servizio; capacita e repliche rimangono fisse.
         System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI SERVIZIO ===");
         ServiceClass selectedClass = serviceClassFor(endpoint);
         Platform p = new Platform(max_capacity, max_replica);
         selectedClass.arrivalRate=arrival_rate;
         for (int rate=15; rate<=max_service_rate; rate=rate+5){
             selectedClass.serviceRate=rate;
-            buildPetriNetSingleEndpoint(p, endpoint);
+            buildPetriNet(p, endpoint);
             transientAnalysis(ExperimentType.SERVICE_RATE);
             steadyStateAnalysis();
         }
