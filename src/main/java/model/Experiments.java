@@ -83,7 +83,7 @@ public class Experiments {
             Platform p = new Platform(max_capacity, replicas);
             buildPetriNetSingleEndpoint(p, EndpointType.ENDPOINT2);
             //buildPetriNetSharedEndpoint(p);
-            transientAnalysis();
+            transientAnalysis(ExperimentType.REPLICAS);
             steadyStateAnalysis();
         }
     }
@@ -93,9 +93,9 @@ public class Experiments {
         System.out.println("\n=== STUDIO: EFFETTO DELLA CAPACITA ===");
         for (int capacity=1; capacity<=max_capacity; capacity++){
             Platform p = new Platform(capacity, max_replica);
-            //buildPetriNetSingleEndpoint(p);
-            buildPetriNetSharedEndpoint(p);
-            transientAnalysis();
+            buildPetriNetSingleEndpoint(p, EndpointType.ENDPOINT2);
+            //buildPetriNetSharedEndpoint(p);
+            transientAnalysis(ExperimentType.CAPACITY);
             steadyStateAnalysis();
         }
     }
@@ -107,9 +107,9 @@ public class Experiments {
         this.serviceclass1.serviceRate=service_rate;
         for (int rate=1; rate<=max_rate; rate++){
             this.serviceclass1.arrivalRate=rate;
-            //buildPetriNetSingleEndpoint(p);
-            buildPetriNetSharedEndpoint(p);
-            transientAnalysis();
+            buildPetriNetSingleEndpoint(p, EndpointType.ENDPOINT2);
+            //buildPetriNetSharedEndpoint(p);
+            transientAnalysis(ExperimentType.ARRIVAL_RATE);
             steadyStateAnalysis();
         }
     }
@@ -121,14 +121,18 @@ public class Experiments {
         this.serviceclass1.arrivalRate=arrival_rate;
         for (int rate=15; rate<=max_service_rate; rate=rate+5){
             this.serviceclass1.serviceRate=rate;
-            //buildPetriNetSingleEndpoint(p);
-            buildPetriNetSharedEndpoint(p);
-            transientAnalysis();
+            buildPetriNetSingleEndpoint(p, EndpointType.ENDPOINT2);
+            //buildPetriNetSharedEndpoint(p);
+            transientAnalysis(ExperimentType.SERVICE_RATE);
             steadyStateAnalysis();
         }
     }
 
-    public void transientAnalysis(){
+    public void transientAnalysis() {
+        transientAnalysis(ExperimentType.SINGLE_CONFIGURATION);
+    }
+
+    public void transientAnalysis(ExperimentType experimentType) {
         // Le reward istantanee descrivono l'evoluzione nel tempo.
         System.out.println("[TRANSIENTE] Avvio: intervallo 0-30, passo 0.1, soglia greedy 0.005.");
         RegTransient analysis = RegTransient.builder()
@@ -139,12 +143,12 @@ public class Experiments {
                 analysis.compute(this.petrinet, this.marking);
         var results = TransientSolution.computeRewards(false, solution, rewardExpressions());
         var charts = new TransientCharts(results, getSteadyRewards().getSteadyState(), marking,
-                isSharedEndpoint());
-        saveTransientChart(charts);
+                isSharedEndpoint(), singleEndpointNumber(), experimentType);
+        saveTransientChart(charts, experimentType);
         System.out.println("[TRANSIENTE] Calcolo terminato. Grafico salvato; campioni non stampati.");
         if (!GraphicsEnvironment.isHeadless()) {
             SwingUtilities.invokeLater(() -> {
-                var viewer = new JFrame("Analisi transiente");
+                var viewer = new JFrame(charts.getTitle());
                 viewer.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
                 viewer.setContentPane(charts);
                 viewer.pack();
@@ -155,21 +159,30 @@ public class Experiments {
     }
 
     private boolean isSharedEndpoint() {
-        return petrinet.getPlace("ArrivalRate2") != null;
+        return petrinet.getPlace("ArrivalRate1") != null
+                && petrinet.getPlace("ArrivalRate2") != null;
+    }
+
+    private int singleEndpointNumber() {
+        return petrinet.getPlace("ArrivalRate1") != null ? 1 : 2;
     }
 
     private String rewardExpressions() {
-        return isSharedEndpoint() ? Reward.REWARD_SHARED_ENDPOINT : Reward.REWARD_SINGLE_ENDPOINT;
+        return isSharedEndpoint() ? Reward.REWARD_SHARED_ENDPOINT : Reward.REWARD_SINGLE_ENDPOINT
+                .replace("ArrivalRate1", "ArrivalRate" + singleEndpointNumber())
+                .replace("AtService1", "AtService" + singleEndpointNumber());
     }
 
-    private void saveTransientChart(TransientCharts charts) {
+    private void saveTransientChart(TransientCharts charts, ExperimentType experimentType) {
         Path directory = Path.of("output", "grafici");
         try {
             Files.createDirectories(directory);
-            String prefix = String.format("transiente-%s-cap%d-rep%d-arr1-%d-srv1-%d",
-                    isSharedEndpoint() ? "condiviso" : "singolo",
+            String prefix = String.format("transiente-%s-%s-cap%d-rep%d-arr%d-%d-srv%d-%d",
+                    experimentType.fileLabel(),
+                    isSharedEndpoint() ? "condiviso" : "endpoint" + singleEndpointNumber(),
                     marking.getTokens("Capacity"), marking.getTokens("Replicas"),
-                    marking.getTokens("ArrivalRate1"), marking.getTokens("ServiceRate1"));
+                    singleEndpointNumber(), marking.getTokens("ArrivalRate" + singleEndpointNumber()),
+                    singleEndpointNumber(), marking.getTokens("ServiceRate" + singleEndpointNumber()));
             if (isSharedEndpoint()) {
                 prefix += String.format("-arr2-%d-srv2-%d",
                         marking.getTokens("ArrivalRate2"), marking.getTokens("ServiceRate2"));

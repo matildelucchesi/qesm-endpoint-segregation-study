@@ -39,11 +39,14 @@ public final class TransientCharts extends JPanel {
     private final List<JFreeChart> details = new ArrayList<>();
     private final List<List<String>> endpointDetails = new ArrayList<>();
     private final String title;
+    private final String configurationTitle;
 
     public <R> TransientCharts(TransientSolution<R, RewardRate> results,
-            Map<RewardRate, BigDecimal> equilibrium, Marking marking, boolean shared) {
-        title = shared ? "Transiente - endpoint 1 e 2 con pool condiviso"
-                : "Transiente - endpoint 1";
+            Map<RewardRate, BigDecimal> equilibrium, Marking marking, boolean shared,
+            int singleEndpoint, ExperimentType experimentType) {
+        title = "Transiente - " + experimentType.title();
+        configurationTitle = shared ? "Endpoint 1 e 2 con pool condiviso"
+                : "Singolo endpoint " + singleEndpoint;
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(Color.WHITE);
         var data = new XYSeriesCollection();
@@ -102,7 +105,8 @@ public final class TransientCharts extends JPanel {
         main.setRenderer(1, regimeRenderer);
         style(main);
         mainChart = chart(null, main);
-        for (int endpoint = 1; endpoint <= (shared ? 2 : 1); endpoint++) {
+        for (int endpoint = shared ? 1 : singleEndpoint;
+                endpoint <= (shared ? 2 : singleEndpoint); endpoint++) {
             int service = marking.getTokens("ServiceRate" + endpoint);
             int replicas = marking.getTokens("Replicas");
             int capacity = marking.getTokens("Capacity");
@@ -135,6 +139,10 @@ public final class TransientCharts extends JPanel {
         return chart;
     }
 
+    public String getTitle() {
+        return title + " - " + configurationTitle;
+    }
+
     public BufferedImage toImage() {
         var image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
         var graphics = image.createGraphics();
@@ -158,7 +166,8 @@ public final class TransientCharts extends JPanel {
         graphics.setColor(Color.WHITE);
         graphics.fillRect(0, 0, WIDTH, HEIGHT);
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        centered(graphics, title, 38, WIDTH / 2, 25);
+        centered(graphics, title, 27, WIDTH / 2, 25);
+        centered(graphics, configurationTitle, 53, WIDTH / 2, 20);
         drawChart(graphics, mainChart, 20, 65, 1250, 625);
         int y = 155;
         graphics.setColor(Color.BLACK);
