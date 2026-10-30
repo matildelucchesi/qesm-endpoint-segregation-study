@@ -7,10 +7,31 @@ public class Main {
     public static void main(String[] args){
         //int result=0;
         Experiments e=new Experiments();
-        //e.replicaEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY);
-        //e.capacityEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY);
+        /* 
+        //esperimenti endpoint 1
+        e.replicaEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY);
+        e.capacityEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY);
         e.arrivalRateEffects(Constants.ARRIVAL_RATE2,Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.SERVICE_RATE1);
         e.serviceRateEffects(Constants.SERVICE_RATE2,Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.ARRIVAL_RATE1);
+        */
+        /* 
+        //esperimenti endpoint 2?
+        e.replicaEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY);
+        e.capacityEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY);
+        e.arrivalRateEffects(Constants.ARRIVAL_RATE2,Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.SERVICE_RATE1);
+        e.serviceRateEffects(Constants.SERVICE_RATE2,Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.ARRIVAL_RATE1);
+        */
+
+
+         
+        //esperimenti endpoint condivisi
+        e.replicaEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY);
+        e.capacityEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY);
+        e.arrivalRateEffects(Constants.ARRIVAL_RATE2,Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.SERVICE_RATE1);
+        e.serviceRateEffects(Constants.SERVICE_RATE2,Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.ARRIVAL_RATE1);
+        
+
+
         //capacità va lasciata invariata a 5?
         /*for (int capacity=1;capacity<=5;capacity++){
             for (int replicas=1; replicas<=5; replicas++){
