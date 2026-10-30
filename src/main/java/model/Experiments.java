@@ -114,11 +114,6 @@ public class Experiments {
         }
     }
 
-    // Compatibilita con le chiamate precedenti: singolo endpoint 2.
-    public void arrivalRateEffects(int max_rate, int max_replica, int max_capacity, int service_rate) {
-        arrivalRateEffects(max_rate, max_replica, max_capacity, service_rate, EndpointType.ENDPOINT2);
-    }
-
     public void arrivalRateEffects(int max_rate, int max_replica, int max_capacity, int service_rate, EndpointType endpoint) {
         // Varia il tasso di arrivo; capacita e repliche rimangono fisse.
         System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI ARRIVO ===");
@@ -131,11 +126,6 @@ public class Experiments {
             transientAnalysis(ExperimentType.ARRIVAL_RATE);
             steadyStateAnalysis();
         }
-    }
-
-    // Compatibilita con le chiamate precedenti: singolo endpoint 2.
-    public void serviceRateEffects(int max_service_rate, int max_replica, int max_capacity, int arrival_rate) {
-        serviceRateEffects(max_service_rate, max_replica, max_capacity, arrival_rate, EndpointType.ENDPOINT2);
     }
 
     public void serviceRateEffects(int max_service_rate, int max_replica, int max_capacity, int arrival_rate, EndpointType endpoint) {
@@ -152,9 +142,6 @@ public class Experiments {
         }
     }
 
-    public void transientAnalysis() {
-        transientAnalysis(ExperimentType.SINGLE_CONFIGURATION);
-    }
 
     public void transientAnalysis(ExperimentType experimentType) {
         // Le reward istantanee descrivono l'evoluzione nel tempo.
