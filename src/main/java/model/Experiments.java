@@ -94,11 +94,6 @@ public class Experiments {
                 //this.serviceclass1.arrivalRate, this.serviceclass1.serviceRate);
     }
 
-    // Compatibilita con le chiamate precedenti: singolo endpoint 2.
-    public void replicaEffects(int max_replica, int max_capacity) {
-        replicaEffects(max_replica, max_capacity, EndpointType.ENDPOINT2);
-    }
-
     public void replicaEffects(int max_replica, int max_capacity, EndpointType endpoint) {
         // Varia il numero di repliche; la capacita per replica rimane fissa.
         System.out.println("\n=== STUDIO: EFFETTO DEL NUMERO DI REPLICHE ===");
