@@ -45,8 +45,8 @@ public final class TransientCharts extends JPanel {
             Map<RewardRate, BigDecimal> equilibrium, Marking marking, boolean shared,
             int singleEndpoint, ExperimentType experimentType) {
         title = "Transiente - " + experimentType.title();
-        configurationTitle = shared ? "Endpoint 1 e 2 con pool condiviso"
-                : "Singolo endpoint " + singleEndpoint;
+        configurationTitle = shared ? "Endpoint segregati con risorse condivise"
+                : "Endpoint " + singleEndpoint + " isolato";
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(Color.WHITE);
         var data = new XYSeriesCollection();
@@ -140,7 +140,7 @@ public final class TransientCharts extends JPanel {
     }
 
     public String getTitle() {
-        return title + " - " + configurationTitle;
+        return configurationTitle + " - " + title;
     }
 
     public BufferedImage toImage() {
@@ -166,8 +166,8 @@ public final class TransientCharts extends JPanel {
         graphics.setColor(Color.WHITE);
         graphics.fillRect(0, 0, WIDTH, HEIGHT);
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        centered(graphics, title, 27, WIDTH / 2, 25);
-        centered(graphics, configurationTitle, 53, WIDTH / 2, 20);
+        centered(graphics, configurationTitle, 27, WIDTH / 2, 25);
+        centered(graphics, title, 53, WIDTH / 2, 20);
         drawChart(graphics, mainChart, 20, 65, 1250, 625);
         int y = 155;
         graphics.setColor(Color.BLACK);

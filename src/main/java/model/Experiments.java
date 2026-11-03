@@ -14,8 +14,7 @@ import org.oristool.models.stpn.RewardRate;
 import org.oristool.models.stpn.SteadyStateSolution;
 import org.oristool.models.stpn.TransientSolution;
 import org.oristool.models.stpn.steady.RegSteadyState;
-import org.oristool.models.stpn.trans.RegTransient;
-import org.oristool.models.stpn.trees.DeterministicEnablingState;
+import org.oristool.models.gspn.GSPNTransient;
 import org.oristool.petrinet.Marking;
 import org.oristool.petrinet.PetriNet;
 
@@ -155,13 +154,15 @@ public class Experiments {
 
     public void transientAnalysis(ExperimentType experimentType) {
         // Le reward istantanee descrivono l'evoluzione nel tempo.
-        System.out.println("[TRANSIENTE] Avvio: intervallo 0-30, passo 0.1, soglia greedy 0.005.");
-        RegTransient analysis = RegTransient.builder()
-                .greedyPolicy(new BigDecimal("30"), new BigDecimal("0.005"))
-                .timeStep(new BigDecimal("0.1")).build();
-
-        TransientSolution<DeterministicEnablingState, Marking> solution = 
-                analysis.compute(this.petrinet, this.marking);
+        System.out.println("[TRANSIENTE CTMC] Avvio: intervallo 0-30, passo 0.1, errore Poisson 1e-9.");
+        long started = System.nanoTime();
+        var probabilities = GSPNTransient.builder()
+                .timePoints(0.0, 30.0, 0.1).error(1e-9).build()
+                .compute(this.petrinet, this.marking);
+        var solution = TransientSolution.fromArray(probabilities.second(), 0.1,
+                probabilities.first(), this.marking);
+        System.out.printf("[TRANSIENTE CTMC] %d stati, calcolo completato in %.3f s.%n",
+                probabilities.first().size(), (System.nanoTime() - started) / 1e9);
         var results = TransientSolution.computeRewards(false, solution, rewardExpressions());
         var charts = new TransientCharts(results, getSteadyRewards().getSteadyState(), marking,
                 isSharedEndpoint(), singleEndpointNumber(), experimentType);
