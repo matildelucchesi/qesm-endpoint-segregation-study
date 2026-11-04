@@ -1,0 +1,244 @@
+package it.qesm.model;
+import java.awt.GraphicsEnvironment;
+import javax.imageio.ImageIO;
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+
+import org.oristool.models.stpn.RewardRate;
+import org.oristool.models.stpn.SteadyStateSolution;
+import org.oristool.models.stpn.TransientSolution;
+import org.oristool.models.stpn.steady.RegSteadyState;
+import org.oristool.models.gspn.GSPNTransient;
+import org.oristool.petrinet.Marking;
+import org.oristool.petrinet.PetriNet;
+
+import it.qesm.petrinet.Endpoint1_replicas;
+import it.qesm.petrinet.Endpoint2_replicas;
+import it.qesm.petrinet.Endpointcondivisi;
+
+public class Experiments {
+    private ServiceClass serviceclass1, serviceclass2;
+    private PetriNet petrinet;
+    private Marking marking;
+    private EndpointType endpointType;
+    private SteadyStateSolution<RewardRate> steadyRewards;
+    
+    public Experiments() {
+        this.serviceclass1 = new ServiceClass(Constants.ARRIVAL_RATE1, Constants.SERVICE_RATE1, Constants.REQUIREMENTS);
+        this.serviceclass2 = new ServiceClass(Constants.ARRIVAL_RATE2, Constants.SERVICE_RATE2, Constants.REQUIREMENTS);
+        this.petrinet=new PetriNet();
+        this.marking=new Marking();
+    }
+
+    private ServiceClass serviceClassFor(EndpointType endpoint) {
+        return switch (endpoint) {
+            // Nel caso condiviso gli studi sui tassi variano la classe 1; la classe 2 resta fissa.
+            case ENDPOINT1, SHARED_ENDPOINTS -> serviceclass1;
+            case ENDPOINT2 -> serviceclass2;
+        };
+    }
+
+    /** Costruisce la configurazione selezionata per lo studio. */
+    public void buildPetriNet(Platform platform, EndpointType endpoint) {
+        switch (endpoint) {
+            case ENDPOINT1, ENDPOINT2 -> buildPetriNetSingleEndpoint(platform, endpoint);
+            case SHARED_ENDPOINTS -> buildPetriNetSharedEndpoint(platform);
+        }
+    }
+
+    public void buildPetriNetSingleEndpoint(Platform platform, EndpointType endpoint) {
+        if (endpoint == EndpointType.SHARED_ENDPOINTS) {
+            throw new IllegalArgumentException("Per il pool condiviso usare buildPetriNet o buildPetriNetSharedEndpoint");
+        }
+        // Ogni configurazione deve avere una rete e una marcatura indipendenti.
+        this.petrinet = new PetriNet();
+        this.marking = new Marking();
+        this.steadyRewards = null;
+
+        ServiceClass selectedClass = serviceClassFor(endpoint);
+        switch (endpoint) {
+            case ENDPOINT1:
+                Endpoint1_replicas.build(
+                        petrinet, marking, selectedClass, platform);
+                break;
+
+            case ENDPOINT2:
+                Endpoint2_replicas.build(
+                        petrinet, marking, selectedClass, platform);
+                break;
+        }
+
+        this.endpointType = endpoint;
+        System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
+                platform.getCapacity(), platform.getReplicas(), platform.getCapacity() * platform.getReplicas());
+        System.out.printf("Arrivi=%d richieste/unita di tempo; tasso di servizio: %d",
+                selectedClass.getArrivalRate(), selectedClass.getServiceRate());
+    }
+
+    public void buildPetriNetSharedEndpoint(Platform platform) {
+        // Ogni configurazione deve avere una rete e una marcatura indipendenti.
+        this.petrinet = new PetriNet();
+        this.marking = new Marking();
+        this.steadyRewards = null;
+        this.endpointType = EndpointType.SHARED_ENDPOINTS;
+        Endpointcondivisi.build(this.petrinet, this.marking, this.serviceclass1, this.serviceclass2, platform);
+        System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
+                platform.getCapacity(), platform.getReplicas(), platform.getCapacity() * platform.getReplicas());
+        //System.out.printf("Arrivi=%d richieste/unita di tempo; tasso di servizio: %d",
+                //this.serviceclass1.getArrivalRate(), this.serviceclass1.getServiceRate());
+    }
+
+    public void replicaEffects(int max_replica, int max_capacity, EndpointType endpoint) {
+        // Varia il numero di repliche; la capacita per replica rimane fissa.
+        System.out.println("\n=== STUDIO: EFFETTO DEL NUMERO DI REPLICHE ===");
+        for (int replicas=1; replicas<=max_replica; replicas++){
+            Platform p = new Platform(max_capacity, replicas);
+            buildPetriNet(p, endpoint);
+            transientAnalysis(ExperimentType.REPLICAS);
+            steadyStateAnalysis();
+        }
+    }
+
+    // Compatibilita con le chiamate precedenti: singolo endpoint 2.
+    public void capacityEffects(int max_replica, int max_capacity) {
+        capacityEffects(max_replica, max_capacity, EndpointType.ENDPOINT2);
+    }
+
+    public void capacityEffects(int max_replica, int max_capacity, EndpointType endpoint) {
+        // Varia la capacita per replica; il numero di repliche rimane fisso.
+        System.out.println("\n=== STUDIO: EFFETTO DELLA CAPACITA ===");
+        for (int capacity=1; capacity<=max_capacity; capacity++){
+            Platform p = new Platform(capacity, max_replica);
+            buildPetriNet(p, endpoint);
+            transientAnalysis(ExperimentType.CAPACITY);
+            steadyStateAnalysis();
+        }
+    }
+
+    public void arrivalRateEffects(int max_rate, int max_replica, int max_capacity, int service_rate, EndpointType endpoint) {
+        // Varia il tasso di arrivo; capacita e repliche rimangono fisse.
+        System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI ARRIVO ===");
+        ServiceClass selectedClass = serviceClassFor(endpoint);
+        Platform p = new Platform(max_capacity, max_replica);
+        selectedClass.setServiceRate(service_rate);
+        for (int rate=1; rate<=max_rate; rate++){
+            selectedClass.setArrivalRate(rate);
+            buildPetriNet(p, endpoint);
+            transientAnalysis(ExperimentType.ARRIVAL_RATE);
+            steadyStateAnalysis();
+        }
+    }
+
+    public void serviceRateEffects(int max_service_rate, int max_replica, int max_capacity, int arrival_rate, EndpointType endpoint) {
+        // Varia il tasso di servizio; capacita e repliche rimangono fisse.
+        System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI SERVIZIO ===");
+        ServiceClass selectedClass = serviceClassFor(endpoint);
+        Platform p = new Platform(max_capacity, max_replica);
+        selectedClass.setArrivalRate(arrival_rate);
+        for (int rate=15; rate<=max_service_rate; rate=rate+5){
+            selectedClass.setServiceRate(rate);
+            buildPetriNet(p, endpoint);
+            transientAnalysis(ExperimentType.SERVICE_RATE);
+            steadyStateAnalysis();
+        }
+    }
+
+
+    public void transientAnalysis(ExperimentType experimentType) {
+        // Le reward istantanee descrivono l'evoluzione nel tempo.
+        System.out.println("[TRANSIENTE CTMC] Avvio: intervallo 0-30, passo 0.1, errore Poisson 1e-9.");
+        long started = System.nanoTime();
+        var probabilities = GSPNTransient.builder()
+                .timePoints(0.0, 30.0, 0.1).error(1e-9).build()
+                .compute(this.petrinet, this.marking);
+        var solution = TransientSolution.fromArray(probabilities.second(), 0.1,
+                probabilities.first(), this.marking);
+        System.out.printf("[TRANSIENTE CTMC] %d stati, calcolo completato in %.3f s.%n",
+                probabilities.first().size(), (System.nanoTime() - started) / 1e9);
+        var results = TransientSolution.computeRewards(false, solution, rewardExpressions());
+        var charts = new TransientCharts(results, getSteadyRewards().getSteadyState(), marking,
+                isSharedEndpoint(), singleEndpointNumber(), experimentType);
+        saveTransientChart(charts, experimentType);
+        System.out.println("[TRANSIENTE] Calcolo terminato. Grafico salvato; campioni non stampati.");
+        if (!GraphicsEnvironment.isHeadless()) {
+            SwingUtilities.invokeLater(() -> {
+                var viewer = new JFrame(charts.getTitle());
+                viewer.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+                viewer.setContentPane(charts);
+                viewer.pack();
+                viewer.setLocationByPlatform(true);
+                viewer.setVisible(true);
+            });
+        }
+    }
+
+    private boolean isSharedEndpoint() {
+        return endpointType == EndpointType.SHARED_ENDPOINTS;
+    }
+
+    private int singleEndpointNumber() {
+        return endpointType == EndpointType.ENDPOINT2 ? 2 : 1;
+    }
+
+    private String rewardExpressions() {
+        if (endpointType == null) {
+            throw new IllegalStateException("Costruire la rete prima di calcolare le reward");
+        }
+        return Reward.forEndpoint(endpointType);
+    }
+
+    private void saveTransientChart(TransientCharts charts, ExperimentType experimentType) {
+        Path directory = Path.of("output", "grafici");
+        try {
+            Files.createDirectories(directory);
+            String prefix = String.format("transiente-%s-%s-cap%d-rep%d-arr%d-%d-srv%d-%d",
+                    experimentType.fileLabel(),
+                    isSharedEndpoint() ? "condiviso" : "endpoint" + singleEndpointNumber(),
+                    marking.getTokens("Capacity"), marking.getTokens("Replicas"),
+                    singleEndpointNumber(), marking.getTokens("ArrivalRate" + singleEndpointNumber()),
+                    singleEndpointNumber(), marking.getTokens("ServiceRate" + singleEndpointNumber()));
+            if (isSharedEndpoint()) {
+                prefix += String.format("-arr2-%d-srv2-%d",
+                        marking.getTokens("ArrivalRate2"), marking.getTokens("ServiceRate2"));
+            }
+            Path file = Files.createTempFile(directory, prefix + "-", ".png");
+            ImageIO.write(charts.toImage(), "png", file.toFile());
+            System.out.println("[TRANSIENTE] Grafico salvato: " + file.toAbsolutePath());
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Impossibile salvare il grafico transiente in "
+                    + directory.toAbsolutePath(), exception);
+        }
+    }
+
+    public void steadyStateAnalysis() {
+        // Questi sono valori medi nel lungo periodo, non campioni del transiente.
+        var finalRewardSolution = getSteadyRewards(); //perchè usa var?
+        for (Map.Entry<RewardRate, BigDecimal> entry : finalRewardSolution.getSteadyState().entrySet()) {
+            RewardRate rewardRate = entry.getKey();
+            BigDecimal steadyValue = entry.getValue();
+            System.out.println("[REGIME] " + (rewardRate.toString().contains("Pool==0")
+                    ? "Tasso medio di rifiuto (richieste/unita di tempo, non percentuale)"
+                    : "Numero medio di repliche inattive") + " = " + steadyValue);
+            System.out.println("         Espressione: " + rewardRate);
+        }
+        System.out.println("[REGIME] Calcolo terminato. Fine configurazione.");
+    }
+
+    private SteadyStateSolution<RewardRate> getSteadyRewards() {
+        // Riutilizza il risultato per il grafico e la stampa della stessa configurazione.
+        if (steadyRewards != null) {
+            return steadyRewards;
+        }
+        System.out.println("[REGIME] Avvio del calcolo dei valori medi nel lungo periodo.");
+        RegSteadyState analisi = RegSteadyState.builder().build();
+        SteadyStateSolution<Marking> baseSteadySolution = analisi.compute(this.petrinet, this.marking);
+        steadyRewards = SteadyStateSolution.computeRewards(baseSteadySolution, rewardExpressions());
+        return steadyRewards;
+    }
+}

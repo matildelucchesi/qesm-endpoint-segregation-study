@@ -3,6 +3,20 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Generated experiment charts ###
+/output/grafici/
+/output/panoramica-grafici.png
+
+### Local reference checkout ###
+/output/reference-QuantitativeEvaluationWithOris/
+
+### Temporary PDF previews (keep generation scripts) ###
+/tmp/pdfs/*.png
+
+### Python cache ###
+__pycache__/
+*.py[cod]
+
 ### IntelliJ IDEA ###
 .idea/modules.xml
 .idea/jarRepositories.xml
@@ -36,3 +50,7 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Windows ###
+Thumbs.db
+Desktop.ini
