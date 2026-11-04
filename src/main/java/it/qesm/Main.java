@@ -1,6 +1,8 @@
-import model.Constants;
-import model.Experiments;
-import model.EndpointType;
+package it.qesm;
+
+import it.qesm.model.Constants;
+import it.qesm.model.Experiments;
+import it.qesm.model.EndpointType;
 
 public class Main {
     public static void main(String[] args) {

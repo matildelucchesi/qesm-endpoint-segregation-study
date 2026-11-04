@@ -1,6 +1,9 @@
-package model;
+package it.qesm.model;
 
-public class Constants {
+public final class Constants {
+    private Constants() {
+    }
+
     public static final int MAX_REPLICAS=4;
     public static final int MAX_CAPACITY=5;
     public static final int ARRIVAL_RATE1=1;

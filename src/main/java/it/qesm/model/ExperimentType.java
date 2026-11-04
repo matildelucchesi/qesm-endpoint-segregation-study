@@ -1,4 +1,4 @@
-package model;
+package it.qesm.model;
 
 /** Identifica lo studio nei titoli dei grafici e nei file esportati. */
 public enum ExperimentType {

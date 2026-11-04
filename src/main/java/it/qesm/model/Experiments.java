@@ -1,4 +1,4 @@
-package model;
+package it.qesm.model;
 import java.awt.GraphicsEnvironment;
 import javax.imageio.ImageIO;
 import javax.swing.JFrame;
@@ -18,13 +18,12 @@ import org.oristool.models.gspn.GSPNTransient;
 import org.oristool.petrinet.Marking;
 import org.oristool.petrinet.PetriNet;
 
-import petrinet.Endpoint1_replicas;
-import petrinet.Endpoint2_replicas;
-import petrinet.Endpointcondivisi;
+import it.qesm.petrinet.Endpoint1_replicas;
+import it.qesm.petrinet.Endpoint2_replicas;
+import it.qesm.petrinet.Endpointcondivisi;
 
 public class Experiments {
     private ServiceClass serviceclass1, serviceclass2;
-    public int result; //non so se int è il tipo giusto
     private PetriNet petrinet;
     private Marking marking;
     private EndpointType endpointType;
@@ -33,7 +32,6 @@ public class Experiments {
     public Experiments() {
         this.serviceclass1 = new ServiceClass(Constants.ARRIVAL_RATE1, Constants.SERVICE_RATE1, Constants.REQUIREMENTS);
         this.serviceclass2 = new ServiceClass(Constants.ARRIVAL_RATE2, Constants.SERVICE_RATE2, Constants.REQUIREMENTS);
-        //this.result = result;
         this.petrinet=new PetriNet();
         this.marking=new Marking();
     }
@@ -78,9 +76,9 @@ public class Experiments {
 
         this.endpointType = endpoint;
         System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
-                platform.capacity, platform.replicas, platform.capacity * platform.replicas);
+                platform.getCapacity(), platform.getReplicas(), platform.getCapacity() * platform.getReplicas());
         System.out.printf("Arrivi=%d richieste/unita di tempo; tasso di servizio: %d",
-                selectedClass.arrivalRate, selectedClass.serviceRate);
+                selectedClass.getArrivalRate(), selectedClass.getServiceRate());
     }
 
     public void buildPetriNetSharedEndpoint(Platform platform) {
@@ -91,9 +89,9 @@ public class Experiments {
         this.endpointType = EndpointType.SHARED_ENDPOINTS;
         Endpointcondivisi.build(this.petrinet, this.marking, this.serviceclass1, this.serviceclass2, platform);
         System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
-                platform.capacity, platform.replicas, platform.capacity * platform.replicas);
+                platform.getCapacity(), platform.getReplicas(), platform.getCapacity() * platform.getReplicas());
         //System.out.printf("Arrivi=%d richieste/unita di tempo; tasso di servizio: %d",
-                //this.serviceclass1.arrivalRate, this.serviceclass1.serviceRate);
+                //this.serviceclass1.getArrivalRate(), this.serviceclass1.getServiceRate());
     }
 
     public void replicaEffects(int max_replica, int max_capacity, EndpointType endpoint) {
@@ -128,9 +126,9 @@ public class Experiments {
         System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI ARRIVO ===");
         ServiceClass selectedClass = serviceClassFor(endpoint);
         Platform p = new Platform(max_capacity, max_replica);
-        selectedClass.serviceRate=service_rate;
+        selectedClass.setServiceRate(service_rate);
         for (int rate=1; rate<=max_rate; rate++){
-            selectedClass.arrivalRate=rate;
+            selectedClass.setArrivalRate(rate);
             buildPetriNet(p, endpoint);
             transientAnalysis(ExperimentType.ARRIVAL_RATE);
             steadyStateAnalysis();
@@ -142,9 +140,9 @@ public class Experiments {
         System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI SERVIZIO ===");
         ServiceClass selectedClass = serviceClassFor(endpoint);
         Platform p = new Platform(max_capacity, max_replica);
-        selectedClass.arrivalRate=arrival_rate;
+        selectedClass.setArrivalRate(arrival_rate);
         for (int rate=15; rate<=max_service_rate; rate=rate+5){
-            selectedClass.serviceRate=rate;
+            selectedClass.setServiceRate(rate);
             buildPetriNet(p, endpoint);
             transientAnalysis(ExperimentType.SERVICE_RATE);
             steadyStateAnalysis();

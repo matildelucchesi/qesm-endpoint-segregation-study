@@ -1,4 +1,4 @@
-package model;
+package it.qesm.model;
 
 /** Espressioni delle reward per la configurazione analizzata. */
 public final class Reward {

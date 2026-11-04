@@ -1,4 +1,4 @@
-package petrinet;
+package it.qesm.petrinet;
 
 import java.math.BigDecimal;
 import org.oristool.models.pn.PostUpdater;
@@ -9,10 +9,13 @@ import org.oristool.petrinet.Marking;
 import org.oristool.petrinet.PetriNet;
 import org.oristool.petrinet.Place;
 import org.oristool.petrinet.Transition;
-import model.ServiceClass;
-import model.Platform;
+import it.qesm.model.ServiceClass;
+import it.qesm.model.Platform;
 
-public class Endpoint1_replicas {
+public final class Endpoint1_replicas {
+  private Endpoint1_replicas() {
+  }
+
   public static void build(PetriNet net, Marking marking, ServiceClass s, Platform p) {
 
     //Generating Nodes
@@ -42,14 +45,14 @@ public class Endpoint1_replicas {
     net.addPrecondition(Pool, accept1);
 
     //Generating Properties
-    marking.setTokens(ArrivalRate1, s.arrivalRate);
+    marking.setTokens(ArrivalRate1, s.getArrivalRate());
     marking.setTokens(AtService1, 0);
     marking.setTokens(AtStart, 1);
-    marking.setTokens(Capacity, p.capacity);
-    marking.setTokens(Pool, p.capacity*p.replicas);
-    marking.setTokens(Replicas, p.replicas);
+    marking.setTokens(Capacity, p.getCapacity());
+    marking.setTokens(Pool, p.getCapacity()*p.getReplicas());
+    marking.setTokens(Replicas, p.getReplicas());
     marking.setTokens(RequestPending1, 0);
-    marking.setTokens(ServiceRate1, s.serviceRate);
+    marking.setTokens(ServiceRate1, s.getServiceRate());
     accept1.addFeature(StochasticTransitionFeature.newDeterministicInstance(new BigDecimal("0"), MarkingExpr.from("1", net)));
     accept1.addFeature(new Priority(0));
     arrival1.addFeature(StochasticTransitionFeature.newExponentialInstance(new BigDecimal("1"), MarkingExpr.from("ArrivalRate1", net)));

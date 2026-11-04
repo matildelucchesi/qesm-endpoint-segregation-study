@@ -1,4 +1,4 @@
-package model;
+package it.qesm.model;
 
 import java.awt.BasicStroke;
 import java.awt.Color;

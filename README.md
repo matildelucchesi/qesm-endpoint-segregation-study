@@ -4,7 +4,9 @@ Progetto Maven con Java 24 e dipendenza da Sirio.
 
 ## Struttura
 
-- `src/main/java/`: punto di ingresso `Main` e classi `ServiceClass`, `Experiments`, `Platform` e `Reward`, ciascuna nel proprio file e senza dichiarazione di package.
+- `src/main/java/it/qesm/Main.java`: punto di ingresso, nel package `it.qesm`.
+- `src/main/java/it/qesm/model/`: configurazioni, esperimenti, reward e grafici, nel package `it.qesm.model`.
+- `src/main/java/it/qesm/petrinet/`: costruttori delle reti di Petri, nel package `it.qesm.petrinet`.
 - `petri-nets/`: modelli Petri in formato `.xpn`.
 - `pom.xml`: configurazione del progetto e dipendenze.
 
@@ -14,8 +16,13 @@ Impostare `JAVA_HOME` su un JDK 24 ed eseguire:
 
 ```shell
 mvn verify
-java -cp target/classes Main
+mvn dependency:copy-dependencies
+java -cp "target/classes;target/dependency/*" it.qesm.Main
 ```
+
+Il comando di avvio usa il separatore del classpath di Windows (`;`). Su Linux e
+macOS usare `:` al suo posto. Le dipendenze sono incluse nel classpath per
+consentire il caricamento di Sirio e delle altre librerie necessarie.
 
 ## Grafici degli esperimenti
 
