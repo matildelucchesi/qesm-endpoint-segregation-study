@@ -149,6 +149,18 @@ public class Experiments {
         }
     }
 
+    public void arrivalRateBothEffects(int max_rate, int max_replica, int max_capacity, int service_rate1, int service_rate2, EndpointType endpoint) {
+        Platform p = new Platform(max_capacity, max_replica);
+        this.serviceclass1.setServiceRate(service_rate1);
+        this.serviceclass2.setServiceRate(service_rate2);
+        for (int rate = 1; rate <= max_rate; rate++) {
+            this.serviceclass1.setArrivalRate(rate);
+            this.serviceclass2.setArrivalRate(rate * 2); 
+            buildPetriNet(p, endpoint);
+            transientAnalysis(ExperimentType.ARRIVAL_RATE);
+            steadyStateAnalysis();
+        }
+}
 
     public void transientAnalysis(ExperimentType experimentType) {
         // Le reward istantanee descrivono l'evoluzione nel tempo.
