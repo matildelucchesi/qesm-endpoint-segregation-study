@@ -38,7 +38,6 @@ public class Experiments {
 
     private ServiceClass serviceClassFor(EndpointType endpoint) {
         return switch (endpoint) {
-            // Nel caso condiviso gli studi sui tassi variano la classe 1; la classe 2 resta fissa.
             case ENDPOINT1 -> serviceclass1;
             case ENDPOINT2 -> serviceclass2;
             default -> null;
@@ -106,11 +105,6 @@ public class Experiments {
         }
     }
 
-    // Compatibilita con le chiamate precedenti: singolo endpoint 2.
-    public void capacityEffects(int max_replica, int max_capacity) {
-        capacityEffects(max_replica, max_capacity, EndpointType.ENDPOINT2);
-    }
-
     public void capacityEffects(int max_replica, int max_capacity, EndpointType endpoint) {
         // Varia la capacita per replica; il numero di repliche rimane fisso.
         System.out.println("\n=== STUDIO: EFFETTO DELLA CAPACITA ===");
@@ -122,12 +116,19 @@ public class Experiments {
         }
     }
 
-    public void arrivalRateEffects(int max_rate, int max_replica, int max_capacity, int service_rate, EndpointType endpoint) {
+    public void arrivalRateEffects(int max_rate, int max_replica, int max_capacity, EndpointType endpoint) {
         // Varia il tasso di arrivo; capacita e repliche rimangono fisse.
         System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI ARRIVO ===");
         ServiceClass selectedClass = serviceClassFor(endpoint);
         Platform p = new Platform(max_capacity, max_replica);
-        selectedClass.setServiceRate(service_rate);
+        switch (endpoint){
+            case ENDPOINT1: 
+                            selectedClass.setServiceRate(Constants.SERVICE_RATE1); 
+                            break;
+            case ENDPOINT2: 
+                            selectedClass.setServiceRate(Constants.SERVICE_RATE2);
+                            break; 
+        }
         for (int rate=1; rate<=max_rate; rate++){
             selectedClass.setArrivalRate(rate);
             buildPetriNet(p, endpoint);
@@ -136,12 +137,19 @@ public class Experiments {
         }
     }
 
-    public void serviceRateEffects(int max_service_rate, int max_replica, int max_capacity, int arrival_rate, EndpointType endpoint) {
+    public void serviceRateEffects(int max_service_rate, int max_replica, int max_capacity, EndpointType endpoint) {
         // Varia il tasso di servizio; capacita e repliche rimangono fisse.
         System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI SERVIZIO ===");
         ServiceClass selectedClass = serviceClassFor(endpoint);
         Platform p = new Platform(max_capacity, max_replica);
-        selectedClass.setArrivalRate(arrival_rate);
+        switch (endpoint){
+            case ENDPOINT1: 
+                            selectedClass.setArrivalRate(Constants.ARRIVAL_RATE1); 
+                            break;
+            case ENDPOINT2: 
+                            selectedClass.setArrivalRate(Constants.ARRIVAL_RATE2);
+                            break; 
+        }
         for (int rate=15; rate<=max_service_rate; rate=rate+5){
             selectedClass.setServiceRate(rate);
             buildPetriNet(p, endpoint);
@@ -161,7 +169,20 @@ public class Experiments {
             transientAnalysis(ExperimentType.ARRIVAL_RATE);
             steadyStateAnalysis();
         }
-}
+    }
+
+     public void serviceRateBothEffects(int max_rate, int max_replica, int max_capacity, int arrival_rate1, int arrival_rate2, EndpointType endpoint) {
+        Platform p = new Platform(max_capacity, max_replica);
+        this.serviceclass1.setArrivalRate(arrival_rate1);
+        this.serviceclass2.setArrivalRate(arrival_rate2);
+        for (int rate = 15; rate <= max_rate; rate=rate+5) {
+            this.serviceclass1.setServiceRate(rate);
+            this.serviceclass2.setServiceRate(rate * 2); 
+            buildPetriNet(p, endpoint);
+            transientAnalysis(ExperimentType.SERVICE_RATE);
+            steadyStateAnalysis();
+        }
+    }
 
     public void transientAnalysis(ExperimentType experimentType) {
         // Le reward istantanee descrivono l'evoluzione nel tempo.
