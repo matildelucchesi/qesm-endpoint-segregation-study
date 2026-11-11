@@ -7,7 +7,6 @@ import it.qesm.model.EndpointType;
 public class Main {
     public static void main(String[] args) {
         for (EndpointType endpoint : EndpointType.values()) {
-            System.out.printf("%n=== CAMPAGNA ESPERIMENTALE: %s ===%n", endpoint);
             // Ogni configurazione parte dai parametri iniziali delle service class.
             Experiments experiments = new Experiments();
             experiments.replicaEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, endpoint);

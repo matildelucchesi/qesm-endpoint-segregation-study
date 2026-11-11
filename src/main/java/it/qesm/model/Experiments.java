@@ -254,7 +254,7 @@ public class Experiments {
 
     public void steadyStateAnalysis() {
         // Questi sono valori medi nel lungo periodo, non campioni del transiente.
-        var finalRewardSolution = getSteadyRewards(); //perchè usa var?
+        var finalRewardSolution = getSteadyRewards(); 
         for (Map.Entry<RewardRate, BigDecimal> entry : finalRewardSolution.getSteadyState().entrySet()) {
             RewardRate rewardRate = entry.getKey();
             BigDecimal steadyValue = entry.getValue();
