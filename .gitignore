@@ -7,6 +7,9 @@ target/
 /output/grafici/
 /output/panoramica-grafici.png
 
+### Local study notes ###
+/CONTESTO-STUDIO.md
+
 ### Local reference checkout ###
 /output/reference-QuantitativeEvaluationWithOris/
 
@@ -54,3 +57,6 @@ build/
 ### Windows ###
 Thumbs.db
 Desktop.ini
+
+### Python scripts (local only) ###
+*.py
