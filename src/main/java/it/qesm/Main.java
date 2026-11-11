@@ -12,8 +12,13 @@ public class Main {
             Experiments experiments = new Experiments();
             experiments.replicaEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, endpoint);
             experiments.capacityEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, endpoint);
-            experiments.arrivalRateEffects(Constants.ARRIVAL_RATE2, Constants.MAX_REPLICAS,
-                    Constants.MAX_CAPACITY, Constants.SERVICE_RATE1, endpoint);
+            if(endpoint == EndpointType.SHARED_ENDPOINTS){
+                experiments.arrivalRateBothEffects(Constants.ARRIVAL_RATE2, Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.SERVICE_RATE1, Constants.SERVICE_RATE2, endpoint);
+            }
+            else{
+                experiments.arrivalRateEffects(Constants.ARRIVAL_RATE2, Constants.MAX_REPLICAS,
+                        Constants.MAX_CAPACITY, Constants.SERVICE_RATE1, endpoint);
+            }
             experiments.serviceRateEffects(Constants.SERVICE_RATE2, Constants.MAX_REPLICAS,
                     Constants.MAX_CAPACITY, Constants.ARRIVAL_RATE1, endpoint);
         }

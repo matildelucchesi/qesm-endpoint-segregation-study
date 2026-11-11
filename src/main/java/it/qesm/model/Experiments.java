@@ -39,8 +39,9 @@ public class Experiments {
     private ServiceClass serviceClassFor(EndpointType endpoint) {
         return switch (endpoint) {
             // Nel caso condiviso gli studi sui tassi variano la classe 1; la classe 2 resta fissa.
-            case ENDPOINT1, SHARED_ENDPOINTS -> serviceclass1;
+            case ENDPOINT1 -> serviceclass1;
             case ENDPOINT2 -> serviceclass2;
+            default -> null;
         };
     }
 
