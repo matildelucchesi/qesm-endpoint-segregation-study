@@ -60,3 +60,6 @@ Desktop.ini
 
 ### Python scripts (local only) ###
 *.py
+
+### Python scripts (local only) ###
+*.py
