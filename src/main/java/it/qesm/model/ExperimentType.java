@@ -7,7 +7,7 @@ public enum ExperimentType {
     ARRIVAL_RATE("Effetto del tasso di arrivo", "tasso-arrivo"),
     SERVICE_RATE("Effetto del tasso di servizio", "tasso-servizio"),
     SINGLE_CONFIGURATION("Analisi di una singola configurazione", "configurazione"),
-    THROUGHPUT_LOAD("Throughput: caso semplice, intermedio, estremo", "throughput-carico"),
+    THROUGHPUT_LOAD("Throughput: caso basso, medio, alto", "throughput-carico"),
     THROUGHPUT_MIX("Throughput: mix a parita di carico totale", "throughput-mix");
     
     private final String title;

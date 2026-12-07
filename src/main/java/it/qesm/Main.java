@@ -11,20 +11,21 @@ public class Main {
         for (EndpointType endpoint : EndpointType.values()) {
             // Ogni configurazione parte dai parametri iniziali delle service class.
             Experiments experiments = new Experiments();
-            experiments.replicaEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, endpoint);
-            experiments.capacityEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, endpoint);
+            // Per ora si eseguono solo gli studi di throughput; gli altri sono commentati.
+            // experiments.replicaEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, endpoint);
+            // experiments.capacityEffects(Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, endpoint);
             if(endpoint == EndpointType.SHARED_ENDPOINTS){
-                experiments.arrivalRateBothEffects(Constants.ARRIVAL_RATE2, Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.SERVICE_RATE1, Constants.SERVICE_RATE2, endpoint);
-                experiments.serviceRateBothEffects(Constants.SERVICE_RATE2, Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.ARRIVAL_RATE1, Constants.ARRIVAL_RATE2, endpoint);
+                // experiments.arrivalRateBothEffects(Constants.ARRIVAL_RATE2, Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.SERVICE_RATE1, Constants.SERVICE_RATE2, endpoint);
+                // experiments.serviceRateBothEffects(Constants.SERVICE_RATE2, Constants.MAX_REPLICAS, Constants.MAX_CAPACITY, Constants.ARRIVAL_RATE1, Constants.ARRIVAL_RATE2, endpoint);
                 experiments.throughputEffects(ThroughputScenario.LOAD_CASES, ExperimentType.THROUGHPUT_LOAD);
                 experiments.throughputEffects(ThroughputScenario.MIX_CASES, ExperimentType.THROUGHPUT_MIX);
             }
-            else{
-                experiments.arrivalRateEffects(Constants.ARRIVAL_RATE2, Constants.MAX_REPLICAS,
-                        Constants.MAX_CAPACITY, endpoint);
-                experiments.serviceRateEffects(Constants.SERVICE_RATE2, Constants.MAX_REPLICAS,
-                        Constants.MAX_CAPACITY, endpoint);
-            }
+            // else{
+            //     experiments.arrivalRateEffects(Constants.ARRIVAL_RATE2, Constants.MAX_REPLICAS,
+            //             Constants.MAX_CAPACITY, endpoint);
+            //     experiments.serviceRateEffects(Constants.SERVICE_RATE2, Constants.MAX_REPLICAS,
+            //             Constants.MAX_CAPACITY, endpoint);
+            // }
         }
     }
 }

@@ -8,9 +8,9 @@ public record ThroughputScenario(String name,
 
     /** Esperimento 1: carico crescente (ρ = 0.5, 1, 5). */
     public static final List<ThroughputScenario> LOAD_CASES = List.of(
-            new ThroughputScenario("Basso",   1, 100, 2, 200),
-            new ThroughputScenario("Intermedio", 2, 100, 3, 150),
-            new ThroughputScenario("Alto",    3,  25, 4,  50));
+            new ThroughputScenario("Basso",      1, 100, 2, 200),
+            new ThroughputScenario("Medio",      2, 100, 3, 150),
+            new ThroughputScenario("Alto",       3,  25, 4,  50));
 
     /** Esperimento 2: mix diverso a parità di carico (ρ = 5). */
     public static final List<ThroughputScenario> MIX_CASES = List.of(

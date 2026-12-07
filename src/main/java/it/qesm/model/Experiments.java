@@ -1,6 +1,8 @@
 package it.qesm.model;
 import java.awt.GraphicsEnvironment;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import javax.imageio.ImageIO;
 import javax.swing.JFrame;
@@ -30,7 +32,11 @@ public class Experiments {
     private Marking marking;
     private EndpointType endpointType;
     private SteadyStateSolution<RewardRate> steadyRewards;
-    
+    // Attivo solo durante throughputEffects: aggiunge le reward di throughput.
+    private boolean throughputRewards;
+    // Scenario in corso negli studi di throughput: va nel titolo del grafico transiente.
+    private String caseTitle;
+
     public Experiments() {
         this.serviceclass1 = new ServiceClass(Constants.ARRIVAL_RATE1, Constants.SERVICE_RATE1, Constants.REQUIREMENTS);
         this.serviceclass2 = new ServiceClass(Constants.ARRIVAL_RATE2, Constants.SERVICE_RATE2, Constants.REQUIREMENTS);
@@ -191,40 +197,91 @@ public class Experiments {
     public void throughputEffects(List<ThroughputScenario> cases, ExperimentType type){
         System.out.printf("%n=== STUDIO: %s ===%n", type.title().toUpperCase());
         Platform p = new Platform(Constants.MAX_CAPACITY, Constants.MAX_REPLICAS);
-        for (ThroughputScenario scenario : cases) {
-            this.serviceclass1.setArrivalRate(scenario.arrivalRate1());
-            this.serviceclass2.setArrivalRate(scenario.arrivalRate2());
-            this.serviceclass1.setServiceRate(scenario.serviceRate1());
-            this.serviceclass2.setServiceRate(scenario.serviceRate2()); 
-            // Carico totale offerto al pool: rho = (l1/mu1 + l2/mu2) / repliche.
-            double rho = (scenario.arrivalRate1() * 100.0 / scenario.serviceRate1()
-                    + scenario.arrivalRate2() * 100.0 / scenario.serviceRate2()) / p.getReplicas();
-            System.out.printf("%n--- CASO: %s (rho=%.2f) ---%n", scenario.name(), rho);
-            System.out.printf("Endpoint 1: arrivi=%d, servizio=%d; Endpoint 2: arrivi=%d, servizio=%d%n",
-                    scenario.arrivalRate1(), scenario.serviceRate1(),
-                    scenario.arrivalRate2(), scenario.serviceRate2());
+        List<ThroughputResult> results = new ArrayList<>();
+        throughputRewards = true;
+        try {
+            for (ThroughputScenario scenario : cases) {
+                this.serviceclass1.setArrivalRate(scenario.arrivalRate1());
+                this.serviceclass2.setArrivalRate(scenario.arrivalRate2());
+                this.serviceclass1.setServiceRate(scenario.serviceRate1());
+                this.serviceclass2.setServiceRate(scenario.serviceRate2());
+                // Carico totale offerto al pool: rho = (l1/mu1 + l2/mu2) / repliche.
+                double rho = (scenario.arrivalRate1() * 100.0 / scenario.serviceRate1()
+                        + scenario.arrivalRate2() * 100.0 / scenario.serviceRate2()) / p.getReplicas();
+                System.out.printf("%n--- CASO: %s (rho=%.2f) ---%n", scenario.name(), rho);
+                System.out.printf("Endpoint 1: arrivi=%d, servizio=%d; Endpoint 2: arrivi=%d, servizio=%d%n",
+                        scenario.arrivalRate1(), scenario.serviceRate1(),
+                        scenario.arrivalRate2(), scenario.serviceRate2());
 
-            buildPetriNetSharedEndpoint(p);
-            transientAnalysis(type);
-            steadyStateAnalysis();
-            printSteadyThroughput(scenario);
+                buildPetriNetSharedEndpoint(p);
+                caseTitle = String.format(Locale.ROOT, "Throughput, %s %s (ρ = %.2f)",
+                        type == ExperimentType.THROUGHPUT_MIX ? "mix" : "caso", scenario.name(), rho);
+                transientAnalysis(type);
+                steadyStateAnalysis();
+                results.add(steadyThroughput(scenario, p.getReplicas()));
+            }
+        } finally {
+            throughputRewards = false;
+            caseTitle = null;
         }
+        var comparison = new ThroughputComparisonChart(results, type);
+        comparison.printTable();
+        saveThroughputComparison(comparison, type, p);
     }
 
-    /** Throughput a regime per endpoint: X_i = lambda_i * (1 - P(Pool==0)). */
-    private void printSteadyThroughput(ThroughputScenario scenario) {
+    /**
+     * Throughput a regime dalle reward, confrontato con X_i = lambda_i * (1 - P(Pool==0)):
+     * uno scostamento oltre l'errore numerico indica un problema nelle reward o nella rete.
+     */
+    private ThroughputResult steadyThroughput(ThroughputScenario scenario, int replicas) {
         double totalArrivals = scenario.arrivalRate1() + scenario.arrivalRate2();
-        double rejectionRate = getSteadyRewards().getSteadyState().entrySet().stream()
-                .filter(entry -> entry.getKey().toString().contains("Pool==0"))
+        double rejectionProbability = steadyValue(RewardKind.REJECTION) / totalArrivals;
+        double x1 = steadyValue(RewardKind.THROUGHPUT1);
+        double x2 = steadyValue(RewardKind.THROUGHPUT2);
+        double expected1 = scenario.arrivalRate1() * (1 - rejectionProbability);
+        double expected2 = scenario.arrivalRate2() * (1 - rejectionProbability);
+        System.out.printf("[REGIME] Probabilita di rifiuto = %.4f%n", rejectionProbability);
+        System.out.printf("[REGIME] Throughput E1 = %.4f (atteso %.4f), E2 = %.4f (atteso %.4f), totale = %.4f%n",
+                x1, expected1, x2, expected2, x1 + x2);
+        if (Math.abs(x1 - expected1) > 1e-6 || Math.abs(x2 - expected2) > 1e-6) {
+            System.out.println("[REGIME] ATTENZIONE: throughput diverso da lambda * (1 - P rifiuto).");
+        }
+        return new ThroughputResult(scenario, replicas, rejectionProbability, x1, x2,
+                x1 * 100.0 / scenario.serviceRate1(), x2 * 100.0 / scenario.serviceRate2(),
+                steadyValue(RewardKind.IDLE));
+    }
+
+    private double steadyValue(RewardKind kind) {
+        return getSteadyRewards().getSteadyState().entrySet().stream()
+                .filter(entry -> RewardKind.of(entry.getKey()) == kind)
                 .mapToDouble(entry -> entry.getValue().doubleValue())
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Reward di rifiuto mancante"));
-        double rejectionProbability = rejectionRate / totalArrivals;
-        double x1 = scenario.arrivalRate1() * (1 - rejectionProbability);
-        double x2 = scenario.arrivalRate2() * (1 - rejectionProbability);
-        System.out.printf("[REGIME] Probabilita di rifiuto = %.4f%n", rejectionProbability);
-        System.out.printf("[REGIME] Throughput E1 = %.4f, E2 = %.4f, totale = %.4f%n",
-                x1, x2, x1 + x2);
+                .orElseThrow(() -> new IllegalStateException("Reward mancante: " + kind.label()));
+    }
+
+    private void saveThroughputComparison(ThroughputComparisonChart chart, ExperimentType type, Platform p) {
+        Path directory = Path.of("output", "grafici");
+        try {
+            Files.createDirectories(directory);
+            String prefix = String.format("confronto-%s-condiviso-cap%d-rep%d",
+                    type.fileLabel(), p.getCapacity(), p.getReplicas());
+            Path file = Files.createTempFile(directory, prefix + "-", ".png");
+            ImageIO.write(chart.toImage(), "png", file.toFile());
+            System.out.println("[THROUGHPUT] Confronto salvato: " + file.toAbsolutePath());
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Impossibile salvare il confronto in "
+                    + directory.toAbsolutePath(), exception);
+        }
+        if (!GraphicsEnvironment.isHeadless()) {
+            SwingUtilities.invokeLater(() -> {
+                var viewer = new JFrame(chart.getTitle());
+                viewer.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+                viewer.setContentPane(chart);
+                viewer.pack();
+                viewer.setLocationByPlatform(true);
+                viewer.setVisible(true);
+            });
+        }
     }
     
     public void transientAnalysis(ExperimentType experimentType) {
@@ -240,7 +297,7 @@ public class Experiments {
                 probabilities.first().size(), (System.nanoTime() - started) / 1e9);
         var results = TransientSolution.computeRewards(false, solution, rewardExpressions());
         var charts = new TransientCharts(results, getSteadyRewards().getSteadyState(), marking,
-                isSharedEndpoint(), singleEndpointNumber(), experimentType);
+                isSharedEndpoint(), singleEndpointNumber(), experimentType, caseTitle);
         saveTransientChart(charts, experimentType);
         System.out.println("[TRANSIENTE] Calcolo terminato. Grafico salvato; campioni non stampati.");
         if (!GraphicsEnvironment.isHeadless()) {
@@ -266,6 +323,12 @@ public class Experiments {
     private String rewardExpressions() {
         if (endpointType == null) {
             throw new IllegalStateException("Costruire la rete prima di calcolare le reward");
+        }
+        if (throughputRewards) {
+            if (!isSharedEndpoint()) {
+                throw new IllegalStateException("Le reward di throughput richiedono il pool condiviso");
+            }
+            return Reward.forThroughput();
         }
         return Reward.forEndpoint(endpointType);
     }
@@ -299,9 +362,12 @@ public class Experiments {
         for (Map.Entry<RewardRate, BigDecimal> entry : finalRewardSolution.getSteadyState().entrySet()) {
             RewardRate rewardRate = entry.getKey();
             BigDecimal steadyValue = entry.getValue();
-            System.out.println("[REGIME] " + (rewardRate.toString().contains("Pool==0")
-                    ? "Tasso medio di rifiuto (richieste/unita di tempo, non percentuale)"
-                    : "Numero medio di repliche inattive") + " = " + steadyValue);
+            System.out.println("[REGIME] " + switch (RewardKind.of(rewardRate)) {
+                        case REJECTION -> "Tasso medio di rifiuto (richieste/unita di tempo, non percentuale)";
+                        case IDLE -> "Numero medio di repliche inattive";
+                        case THROUGHPUT1 -> "Throughput E1 (richieste servite/unita di tempo)";
+                        case THROUGHPUT2 -> "Throughput E2 (richieste servite/unita di tempo)";
+                    } + " = " + steadyValue);
             System.out.println("         Espressione: " + rewardRate);
         }
         System.out.println("[REGIME] Calcolo terminato. Fine configurazione.");

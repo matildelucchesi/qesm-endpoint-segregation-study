@@ -31,16 +31,18 @@ identifica il modello, la capacità, le repliche e i tassi degli endpoint presen
 Lo stesso layout viene mostrato nella finestra, quando è disponibile un ambiente grafico.
 Con `-Djava.awt.headless=true` si generano soltanto i PNG.
 
-Il grafico principale mostra il tasso medio di rifiuto e il numero medio di
-repliche inattive, con i valori a regime tratteggiati. Sulla destra compaiono
-i parametri effettivi della configurazione, separati per endpoint; nel modello
-condiviso repliche e capacità appartengono allo stesso pool.
-
-I due dettagli inferiori sono sempre presenti, con scale lineari indipendenti:
-le curve sono continue, i regimi tratteggiati e la fascia colorata evidenzia la
-distanza dal regime. Lo spessore verticale della fascia al tempo `t` corrisponde
-a `|r(t) - r_inf|`; l'area complessiva non è lo scarto istantaneo.
+Il grafico mostra il tasso medio di rifiuto e il numero medio di repliche
+inattive, con curve continue e valori a regime tratteggiati. Negli studi di
+throughput il PNG contiene due grafici separati, uno per rifiuto e repliche
+inattive e uno per il throughput di E1 ed E2, con l'asse del tempo limitato a
+0–16 (`TransientCharts.THROUGHPUT_TIME_LIMIT`). Sulla destra compaiono i parametri
+effettivi della configurazione, separati per endpoint; nel modello condiviso
+repliche e capacità appartengono allo stesso pool.
 Il service rate effettivo è il parametro `ServiceRate` diviso per 100.
+
+Gli studi di throughput salvano anche un PNG di confronto a regime fra gli
+scenari (`confronto-throughput-...`), con solo il grafico; la tabella dei
+valori viene stampata in console.
 
 Il transiente usa `GSPNTransient` (CTMC, uniformizzazione), con intervallo
 0–30, passo 0,1 e tolleranza Poisson `1e-9`. Questo motore richiede transizioni
