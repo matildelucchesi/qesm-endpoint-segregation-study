@@ -1,5 +1,7 @@
 package it.qesm.model;
 import java.awt.GraphicsEnvironment;
+import java.util.List;
+
 import javax.imageio.ImageIO;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
@@ -172,7 +174,7 @@ public class Experiments {
         }
     }
 
-     public void serviceRateBothEffects(int max_rate, int max_replica, int max_capacity, int arrival_rate1, int arrival_rate2, EndpointType endpoint) {
+    public void serviceRateBothEffects(int max_rate, int max_replica, int max_capacity, int arrival_rate1, int arrival_rate2, EndpointType endpoint) {
         System.out.println("\n=== STUDIO: EFFETTO DEL TASSO DI SERVIZIO ===");
         Platform p = new Platform(max_capacity, max_replica);
         this.serviceclass1.setArrivalRate(arrival_rate1);
@@ -186,6 +188,45 @@ public class Experiments {
         }
     }
 
+    public void throughputEffects(List<ThroughputScenario> cases, ExperimentType type){
+        System.out.printf("%n=== STUDIO: %s ===%n", type.title().toUpperCase());
+        Platform p = new Platform(Constants.MAX_CAPACITY, Constants.MAX_REPLICAS);
+        for (ThroughputScenario scenario : cases) {
+            this.serviceclass1.setArrivalRate(scenario.arrivalRate1());
+            this.serviceclass2.setArrivalRate(scenario.arrivalRate2());
+            this.serviceclass1.setServiceRate(scenario.serviceRate1());
+            this.serviceclass2.setServiceRate(scenario.serviceRate2()); 
+            // Carico totale offerto al pool: rho = (l1/mu1 + l2/mu2) / repliche.
+            double rho = (scenario.arrivalRate1() * 100.0 / scenario.serviceRate1()
+                    + scenario.arrivalRate2() * 100.0 / scenario.serviceRate2()) / p.getReplicas();
+            System.out.printf("%n--- CASO: %s (rho=%.2f) ---%n", scenario.name(), rho);
+            System.out.printf("Endpoint 1: arrivi=%d, servizio=%d; Endpoint 2: arrivi=%d, servizio=%d%n",
+                    scenario.arrivalRate1(), scenario.serviceRate1(),
+                    scenario.arrivalRate2(), scenario.serviceRate2());
+
+            buildPetriNetSharedEndpoint(p);
+            transientAnalysis(type);
+            steadyStateAnalysis();
+            printSteadyThroughput(scenario);
+        }
+    }
+
+    /** Throughput a regime per endpoint: X_i = lambda_i * (1 - P(Pool==0)). */
+    private void printSteadyThroughput(ThroughputScenario scenario) {
+        double totalArrivals = scenario.arrivalRate1() + scenario.arrivalRate2();
+        double rejectionRate = getSteadyRewards().getSteadyState().entrySet().stream()
+                .filter(entry -> entry.getKey().toString().contains("Pool==0"))
+                .mapToDouble(entry -> entry.getValue().doubleValue())
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Reward di rifiuto mancante"));
+        double rejectionProbability = rejectionRate / totalArrivals;
+        double x1 = scenario.arrivalRate1() * (1 - rejectionProbability);
+        double x2 = scenario.arrivalRate2() * (1 - rejectionProbability);
+        System.out.printf("[REGIME] Probabilita di rifiuto = %.4f%n", rejectionProbability);
+        System.out.printf("[REGIME] Throughput E1 = %.4f, E2 = %.4f, totale = %.4f%n",
+                x1, x2, x1 + x2);
+    }
+    
     public void transientAnalysis(ExperimentType experimentType) {
         // Le reward istantanee descrivono l'evoluzione nel tempo.
         System.out.println("[TRANSIENTE CTMC] Avvio: intervallo 0-30, passo 0.1, errore Poisson 1e-9.");

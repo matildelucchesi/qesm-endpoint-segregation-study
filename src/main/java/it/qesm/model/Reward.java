@@ -21,4 +21,19 @@ public final class Reward {
         return "If(Pool==0," + arrival + ",0);"
                 + "If(" + atService + "<Replicas,Replicas-" + atService + ",0)";
     }
+
+    public static String forThroughput() {
+        return forEndpoint(EndpointType.SHARED_ENDPOINTS)
+                + ";" + sharedThroughput(1)
+                + ";" + sharedThroughput(2);
+    }
+
+    /**
+     * Throughput di un endpoint: la velocità della sua transizione service,
+     * cioè le richieste effettivamente servite (al massimo Replicas) per mu.
+     */
+    private static String sharedThroughput(int endpoint) {
+        return "min(Replicas,AtService1+AtService2)*AtService" + endpoint
+                + "/max(1,AtService1+AtService2)*ServiceRate" + endpoint + "/100";
+    }
 }

@@ -6,8 +6,10 @@ public enum ExperimentType {
     CAPACITY("Effetto della capacita per replica", "capacita"),
     ARRIVAL_RATE("Effetto del tasso di arrivo", "tasso-arrivo"),
     SERVICE_RATE("Effetto del tasso di servizio", "tasso-servizio"),
-    SINGLE_CONFIGURATION("Analisi di una singola configurazione", "configurazione");
-
+    SINGLE_CONFIGURATION("Analisi di una singola configurazione", "configurazione"),
+    THROUGHPUT_LOAD("Throughput: caso semplice, intermedio, estremo", "throughput-carico"),
+    THROUGHPUT_MIX("Throughput: mix a parita di carico totale", "throughput-mix");
+    
     private final String title;
     private final String fileLabel;
 
