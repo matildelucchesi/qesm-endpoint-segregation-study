@@ -1,18 +1,11 @@
 package it.qesm.model;
 
 import java.awt.Color;
-import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.geom.Rectangle2D;
-import java.awt.image.BufferedImage;
 import java.text.DecimalFormat;
 import java.util.List;
 import java.util.Locale;
-
-import javax.swing.JPanel;
 
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.axis.CategoryAxis;
@@ -30,37 +23,25 @@ import org.jfree.data.category.DefaultCategoryDataset;
  * Confronto a regime fra gli scenari di uno studio di throughput: a sinistra le richieste
  * offerte divise in servite e rifiutate per endpoint, a destra come si dividono le repliche.
  */
-public final class ThroughputComparisonChart extends JPanel {
-    private static final int WIDTH = 1600;
-    private static final int HEIGHT = 740;
-    private static final Color GRID = new Color(220, 225, 230);
+public final class ThroughputComparisonChart extends ChartPanel {
     private static final Color IDLE = new Color(205, 210, 216);
     private final JFreeChart requests;
     private final JFreeChart replicas;
     private final List<ThroughputResult> results;
-    private final String title;
-    private final String headline;
-
-    public ThroughputComparisonChart(List<ThroughputResult> results, ExperimentType type) {
-        this(results, type, null);
-    }
 
     /**
      * @param caseTitle scenario a cui si riferiscono tutte le barre (confronto con la
      *                  segregazione); null quando le barre sono scenari diversi.
      */
     public ThroughputComparisonChart(List<ThroughputResult> results, ExperimentType type, String caseTitle) {
+        // Intestazione: l'esperimento. Sottotitolo: lo scenario, oppure il confronto fra scenari.
+        super(740, type.title(), caseTitle != null
+                ? "Confronto a regime - " + caseTitle
+                : "Confronto a regime fra gli scenari");
         if (results.isEmpty()) {
             throw new IllegalArgumentException("Nessuno scenario da confrontare");
         }
         this.results = List.copyOf(results);
-        // Intestazione: l'esperimento. Sottotitolo: lo scenario, oppure il confronto fra scenari.
-        this.headline = type.title();
-        this.title = caseTitle != null
-                ? "Confronto a regime - " + caseTitle
-                : "Confronto a regime fra gli scenari";
-        setPreferredSize(new Dimension(WIDTH, HEIGHT));
-        setBackground(Color.WHITE);
 
         Color e1 = RewardKind.THROUGHPUT1.color();
         Color e2 = RewardKind.THROUGHPUT2.color();
@@ -87,7 +68,7 @@ public final class ThroughputComparisonChart extends JPanel {
     }
 
     private static String category(ThroughputResult result) {
-        return String.format(Locale.ROOT, "%s (rho %.2f)", result.scenario().name(), result.rho());
+        return String.format(Locale.ROOT, "%s (rho %.2f)", result.label(), result.rho());
     }
 
     /** Le rifiutate usano una tinta chiara dello stesso colore: stesso endpoint, richieste perse. */
@@ -136,35 +117,8 @@ public final class ThroughputComparisonChart extends JPanel {
         return chart;
     }
 
-    public String getTitle() {
-        return headline + " - " + title;
-    }
-
-    public BufferedImage toImage() {
-        var image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
-        var graphics = image.createGraphics();
-        render(graphics);
-        graphics.dispose();
-        return image;
-    }
-
     @Override
-    protected void paintComponent(Graphics graphics) {
-        super.paintComponent(graphics);
-        var scaled = (Graphics2D) graphics.create();
-        double scale = Math.min(getWidth() / (double) WIDTH, getHeight() / (double) HEIGHT);
-        scaled.translate((getWidth() - WIDTH * scale) / 2, (getHeight() - HEIGHT * scale) / 2);
-        scaled.scale(scale, scale);
-        render(scaled);
-        scaled.dispose();
-    }
-
-    private void render(Graphics2D graphics) {
-        graphics.setColor(Color.WHITE);
-        graphics.fillRect(0, 0, WIDTH, HEIGHT);
-        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        centered(graphics, headline, 27, WIDTH / 2, 25);
-        centered(graphics, title, 53, WIDTH / 2, 20);
+    protected void drawContent(Graphics2D graphics) {
         drawChart(graphics, requests, 20, 75, 960, 640);
         drawChart(graphics, replicas, 1000, 75, 580, 640);
     }
@@ -179,25 +133,12 @@ public final class ThroughputComparisonChart extends JPanel {
         for (var result : results) {
             var scenario = result.scenario();
             System.out.printf(Locale.ROOT, "%-14s %9s %9s %10.4f %8.3f %8.3f %8.3f %8.2f %12s%n",
-                    scenario.name(),
+                    result.label(),
                     scenario.arrivalRate1() + "/" + scenario.arrivalRate2(),
                     scenario.serviceRate1() + "/" + scenario.serviceRate2(),
                     result.rejectionProbability(), result.x1(), result.x2(),
                     result.x1() + result.x2(), result.idle(),
                     String.format(Locale.ROOT, "%.2f/%.2f", result.busy1(), result.busy2()));
         }
-    }
-
-    private static void centered(Graphics2D graphics, String text, int y, int center, int size) {
-        graphics.setFont(new Font("SansSerif", Font.BOLD, size));
-        graphics.setColor(Color.BLACK);
-        graphics.drawString(text, center - graphics.getFontMetrics().stringWidth(text) / 2, y);
-    }
-
-    private static void drawChart(Graphics2D graphics, JFreeChart chart,
-            double x, double y, double width, double height) {
-        var child = (Graphics2D) graphics.create();
-        chart.draw(child, new Rectangle2D.Double(x, y, width, height));
-        child.dispose();
     }
 }

@@ -10,5 +10,4 @@ public final class Constants {
     public static final int ARRIVAL_RATE2=4;
     public static final int SERVICE_RATE1=25;
     public static final int SERVICE_RATE2=50;
-    public static final int REQUIREMENTS=1;
 }

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 810" width="1340" height="810" font-family="Arial, Helvetica, sans-serif" font-size="12" xml:space="preserve" style="white-space:pre">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#333" stroke-width="1.3"/></marker>
+<marker id="tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 Z" fill="#fff" stroke="#333" stroke-width="1.3"/></marker>
+<marker id="dfill" viewBox="0 0 20 12" refX="19" refY="6" markerWidth="20" markerHeight="12" orient="auto-start-reverse"><path d="M1,6 L10,1 L19,6 L10,11 Z" fill="#333" stroke="#333"/></marker>
+<marker id="dopen" viewBox="0 0 20 12" refX="19" refY="6" markerWidth="20" markerHeight="12" orient="auto-start-reverse"><path d="M1,6 L10,1 L19,6 L10,11 Z" fill="#fff" stroke="#333" stroke-width="1.2"/></marker>
+<marker id="nest" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><circle cx="7" cy="7" r="5.5" fill="#fff" stroke="#333" stroke-width="1.2"/><path d="M7,2.5 V11.5 M2.5,7 H11.5" stroke="#333" stroke-width="1.2"/></marker>
+</defs>
+<rect x="20" y="30" width="410" height="755" rx="10" fill="#fafbfc" stroke="#d5dbe1"/>
+<text x="34" y="54" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#334">1. Parametri</text>
+<rect x="440" y="30" width="440" height="755" rx="10" fill="#fafbfc" stroke="#d5dbe1"/>
+<text x="454" y="54" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#334">2. Modello: reti di Petri e reward</text>
+<rect x="890" y="30" width="430" height="755" rx="10" fill="#fafbfc" stroke="#d5dbe1"/>
+<text x="904" y="54" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#334">3. Esperimenti e risultati</text>
+<path d="M1154.4,140.0 L1154.4,66.0 L192.8,66.0 L192.8,100.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M1094.4,140.0 L1094.4,84.0 L350.0,84.0 L350.0,320.0 L266.4,320.0 L266.4,350.0" fill="none" stroke="#333" stroke-width="1.2"  marker-start="url(#dfill)"/>
+<path d="M460.0,135.0 L400.0,135.0 L400.0,374.0 L312.8,374.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M460.0,159.0 L370.0,159.0 L370.0,514.0 L274.4,514.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M460.0,277.0 L415.0,277.0 L415.0,396.0 L312.8,396.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M460.0,301.0 L385.0,301.0 L385.0,536.0 L274.4,536.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M631.2,474.0 L631.2,520.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M920.0,145.0 L744.8,145.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M920.0,205.0 L800.0,205.0 L800.0,287.0 L732.0,287.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M920.0,235.0 L860.0,235.0 L860.0,437.0 L802.4,437.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M1134.4,250.0 L1134.4,420.0" fill="none" stroke="#333" stroke-width="1.2"  marker-end="url(#open)"/>
+<path d="M920.0,505.0 L820.0,505.0 L820.0,576.0 L744.8,576.0" fill="none" stroke="#333" stroke-width="1.2"  marker-end="url(#open)"/>
+<path d="M1268.8,215.0 L1288.0,215.0 L1288.0,665.0 L1211.2,665.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M920.0,665.0 L880.0,665.0 L880.0,745.0 L30.0,745.0 L30.0,169.0 L60.0,169.0" fill="none" stroke="#333" stroke-width="1.2"  marker-end="url(#open)"/>
+<path d="M1268.8,235.0 L1305.0,235.0 L1305.0,770.0 L167.2,770.0 L167.2,558.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<g><rect x="60" y="100" width="266" height="138" rx="4" fill="#ffffff" stroke="#334" stroke-width="1.2"/>
+<text x="192.8" y="118" text-anchor="middle" font-size="11" fill="#555" font-family="Arial, sans-serif">«record»</text>
+<text x="192.8" y="134" text-anchor="middle" font-weight="bold" font-size="13" font-family="Arial, sans-serif">ThroughputScenario</text>
+<line x1="60" y1="142" x2="326" y2="142" stroke="#334"/>
+<text x="68" y="155">name : String</text>
+<text x="68" y="171">arrivalRate1, arrivalRate2 : int   (λ)</text>
+<text x="68" y="187">serviceRate1, serviceRate2 : int   (SR)</text>
+<text x="68" y="203">LOAD_CASES, MIX_CASES$</text>
+<line x1="60" y1="212" x2="326" y2="212" stroke="#334"/>
+<text x="68" y="229">+rho(replicas) : double</text>
+</g>
+<g><rect x="60" y="350" width="253" height="68" rx="4" fill="#ffffff" stroke="#334" stroke-width="1.2"/>
+<text x="186.4" y="370" text-anchor="middle" font-weight="bold" font-size="13" font-family="Arial, sans-serif">ServiceClass</text>
+<line x1="60" y1="378" x2="313" y2="378" stroke="#334"/>
+<text x="68" y="391">-arrivalRate : int   (λ)</text>
+<text x="68" y="407">-serviceRate : int   (SR, μ = SR/100)</text>
+</g>
+<g><rect x="60" y="490" width="214" height="68" rx="4" fill="#ffffff" stroke="#334" stroke-width="1.2"/>
+<text x="167.2" y="510" text-anchor="middle" font-weight="bold" font-size="13" font-family="Arial, sans-serif">Platform</text>
+<line x1="60" y1="518" x2="274" y2="518" stroke="#334"/>
+<text x="68" y="531">-replicas : int</text>
+<text x="68" y="547">-capacity : int   (per replica)</text>
+</g>
+<g><rect x="460" y="100" width="285" height="90" rx="4" fill="#ffffff" stroke="#334" stroke-width="1.2"/>
+<text x="602.4" y="118" text-anchor="middle" font-size="11" fill="#555" font-family="Arial, sans-serif">«rete di Petri»</text>
+<text x="602.4" y="134" text-anchor="middle" font-weight="bold" font-size="13" font-family="Arial, sans-serif">Endpointcondivisi</text>
+<line x1="460" y1="142" x2="745" y2="142" stroke="#334"/>
+<text x="468" y="155">+build(rete, marcatura, s1, s2, platform)$</text>
+<text x="468" y="171">  E1 ed E2 sullo stesso pool di repliche</text>
+</g>
+<g><rect x="460" y="250" width="272" height="74" rx="4" fill="#ffffff" stroke="#334" stroke-width="1.2"/>
+<text x="596.0" y="268" text-anchor="middle" font-size="11" fill="#555" font-family="Arial, sans-serif">«rete di Petri»</text>
+<text x="596.0" y="284" text-anchor="middle" font-weight="bold" font-size="13" font-family="Arial, sans-serif">EndpointSegregato</text>
+<line x1="460" y1="292" x2="732" y2="292" stroke="#334"/>
+<text x="468" y="305">+build(rete, marcatura, i, s, platform)$</text>
+</g>
+<g><rect x="460" y="400" width="342" height="74" rx="4" fill="#ffffff" stroke="#334" stroke-width="1.2"/>
+<text x="631.2" y="418" text-anchor="middle" font-size="11" fill="#555" font-family="Arial, sans-serif">«utility»</text>
+<text x="631.2" y="434" text-anchor="middle" font-weight="bold" font-size="13" font-family="Arial, sans-serif">Reward</text>
+<line x1="460" y1="442" x2="802" y2="442" stroke="#334"/>
+<text x="468" y="455">+of(assetto, throughput)$ : Map&lt;RewardKind, String&gt;</text>
+</g>
+<g><rect x="460" y="520" width="285" height="112" rx="4" fill="#ffffff" stroke="#334" stroke-width="1.2"/>
+<text x="602.4" y="538" text-anchor="middle" font-size="11" fill="#555" font-family="Arial, sans-serif">«enumeration»</text>
+<text x="602.4" y="554" text-anchor="middle" font-weight="bold" font-size="13" font-family="Arial, sans-serif">RewardKind</text>
+<line x1="460" y1="562" x2="745" y2="562" stroke="#334"/>
+<text x="468" y="575">REJECTION  –  tasso di rifiuto</text>
+<text x="468" y="591">IDLE  –  repliche inattive</text>
+<text x="468" y="607">THROUGHPUT1, THROUGHPUT2  –  throughput Xi</text>
+<text x="468" y="623">BUSY1, BUSY2  –  repliche occupate da Ei</text>
+</g>
+<g><rect x="920" y="140" width="349" height="110" rx="4" fill="#ffffff" stroke="#334" stroke-width="1.2"/>
+<text x="1094.4" y="160" text-anchor="middle" font-weight="bold" font-size="13" font-family="Arial, sans-serif">Experiments</text>
+<line x1="920" y1="168" x2="1269" y2="168" stroke="#334"/>
+<text x="928" y="181">-serviceclass1, serviceclass2 : ServiceClass</text>
+<line x1="920" y1="190" x2="1269" y2="190" stroke="#334"/>
+<text x="928" y="207">+throughputEffects(scenari) : List&lt;ThroughputResult&gt;</text>
+<text x="928" y="223">+throughputEffectsSegregatedEndpoint(risultati)</text>
+<text x="928" y="239">+studi di sensibilità (repliche, capacità, tassi)</text>
+</g>
+<g><rect x="920" y="420" width="330" height="106" rx="4" fill="#ffffff" stroke="#334" stroke-width="1.2"/>
+<text x="1084.8" y="438" text-anchor="middle" font-size="11" fill="#555" font-family="Arial, sans-serif">«record»</text>
+<text x="1084.8" y="454" text-anchor="middle" font-weight="bold" font-size="13" font-family="Arial, sans-serif">Analysis</text>
+<line x1="920" y1="462" x2="1250" y2="462" stroke="#334"/>
+<text x="928" y="475">curves : per ogni RewardKind, transiente e regime</text>
+<line x1="920" y1="484" x2="1250" y2="484" stroke="#334"/>
+<text x="928" y="501">+of(assetto, rete, marcatura, reward)$ : Analysis</text>
+<text x="928" y="517">+steady(RewardKind) : double</text>
+</g>
+<g><rect x="920" y="580" width="291" height="170" rx="4" fill="#ffffff" stroke="#334" stroke-width="1.2"/>
+<text x="1065.6" y="598" text-anchor="middle" font-size="11" fill="#555" font-family="Arial, sans-serif">«record»</text>
+<text x="1065.6" y="614" text-anchor="middle" font-weight="bold" font-size="13" font-family="Arial, sans-serif">ThroughputResult</text>
+<line x1="920" y1="622" x2="1211" y2="622" stroke="#334"/>
+<text x="928" y="635">scenario : ThroughputScenario</text>
+<text x="928" y="651">replicas : int</text>
+<text x="928" y="667">rejectionProbability : double</text>
+<text x="928" y="683">x1, x2 : double   (throughput)</text>
+<text x="928" y="699">busy1, busy2 : double   (repliche occupate)</text>
+<text x="928" y="715">idle : double</text>
+<line x1="920" y1="724" x2="1211" y2="724" stroke="#334"/>
+<text x="928" y="741">+rho() : double</text>
+</g>
+<rect x="730.2" y="57.0" width="119.6" height="16" rx="3" fill="#fff"/><text x="790.0" y="69.0" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#444">usa (copia λ e SR)</text>
+<text x="272.4" y="344" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#334">2</text>
+<text x="326.8" y="370.0" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#334">s1, s2</text>
+<text x="326.8" y="410.0" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#334">s</text>
+<rect x="828.6" y="136.0" width="32.8" height="16" rx="3" fill="#fff"/><text x="845.0" y="148.0" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#444">crea</text>
+<rect x="819.9" y="196.0" width="76.2" height="16" rx="3" fill="#fff"/><text x="858.0" y="208.0" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#444">crea E1, E2</text>
+<rect x="846.7" y="341.0" width="26.6" height="16" rx="3" fill="#fff"/><text x="860.0" y="353.0" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#444">usa</text>
+<rect x="1140.6" y="326.0" width="57.6" height="16" rx="3" fill="#fff"/><text x="1169.4" y="338.0" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#444">analysis</text>
+<rect x="797.4" y="531.0" width="45.2" height="16" rx="3" fill="#fff"/><text x="820.0" y="543.0" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#444">curves</text>
+<rect x="1271.6" y="461.0" width="32.8" height="16" rx="3" fill="#fff"/><text x="1288.0" y="473.0" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#444">crea</text>
+<rect x="471.2" y="736.0" width="57.6" height="16" rx="3" fill="#fff"/><text x="500.0" y="748.0" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#444">scenario</text>
+<rect x="633.6" y="761.0" width="32.8" height="16" rx="3" fill="#fff"/><text x="650.0" y="773.0" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#444">crea</text>
+</svg>

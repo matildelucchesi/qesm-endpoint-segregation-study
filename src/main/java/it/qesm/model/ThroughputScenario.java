@@ -18,4 +18,8 @@ public record ThroughputScenario(String name,
             new ThroughputScenario("Intermedio", 3, 25, 4, 50),
             new ThroughputScenario("Prevale E2", 2, 25, 6, 50));
 
+    /** Carico offerto per replica: rho = (lambda1/mu1 + lambda2/mu2) / repliche (SR in centesimi). */
+    public double rho(int replicas) {
+        return (arrivalRate1 * 100.0 / serviceRate1 + arrivalRate2 * 100.0 / serviceRate2) / replicas;
+    }
 }

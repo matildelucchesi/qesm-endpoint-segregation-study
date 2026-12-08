@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1214" width="1280" height="1214" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#333" stroke-width="1.3"/></marker>
+<marker id="tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 Z" fill="#fff" stroke="#333" stroke-width="1.3"/></marker>
+<marker id="dfill" viewBox="0 0 20 12" refX="19" refY="6" markerWidth="20" markerHeight="12" orient="auto-start-reverse"><path d="M1,6 L10,1 L19,6 L10,11 Z" fill="#333" stroke="#333"/></marker>
+<marker id="dopen" viewBox="0 0 20 12" refX="19" refY="6" markerWidth="20" markerHeight="12" orient="auto-start-reverse"><path d="M1,6 L10,1 L19,6 L10,11 Z" fill="#fff" stroke="#333" stroke-width="1.2"/></marker>
+<marker id="nest" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><circle cx="7" cy="7" r="5.5" fill="#fff" stroke="#333" stroke-width="1.2"/><path d="M7,2.5 V11.5 M2.5,7 H11.5" stroke="#333" stroke-width="1.2"/></marker>
+</defs>
+<path d="M190.0,70.0 L360.0,70.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M115.0,40.0 L115.0,16.0 L1245.0,16.0 L1245.0,359.0 L1160.0,359.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M360.0,330.0 L287.0,330.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M360.0,400.0 L238.0,470.0" fill="none" stroke="#333" stroke-width="1.2"  marker-end="url(#open)"/>
+<path d="M507.0,422.0 L507.0,480.0" fill="none" stroke="#333" stroke-width="1.2"  marker-start="url(#nest)"/>
+<path d="M380.0,545.0 L362.0,545.0 L362.0,805.0 L380.0,805.0" fill="none" stroke="#333" stroke-width="1.2"  marker-end="url(#open)"/>
+<path d="M650.0,422.0 L650.0,620.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M680.0,422.0 L680.0,775.0" fill="none" stroke="#333" stroke-width="1.2"  marker-end="url(#open)"/>
+<path d="M535.0,945.0 L535.0,990.0" fill="none" stroke="#333" stroke-width="1.2"  marker-start="url(#dfill)"/>
+<path d="M380.0,680.0 L273.0,800.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M420.0,1040.0 L273.0,900.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M380.0,900.0 L300.0,900.0 L300.0,600.0 L180.0,600.0 L180.0,552.0" fill="none" stroke="#333" stroke-width="1.2"  marker-end="url(#open)"/>
+<path d="M824.0,412.0 L860.0,412.0 L860.0,500.0 L880.0,500.0" fill="none" stroke="#333" stroke-width="1.2"  marker-start="url(#dfill)"/>
+<path d="M800.0,422.0 L800.0,665.0 L880.0,665.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M815.0,422.0 L815.0,775.0 L880.0,775.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M960.0,620.0 L960.0,580.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M1110.0,620.0 L1110.0,580.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M1190.0,775.0 L1232.0,775.0 L1232.0,560.0 L1216.0,560.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M824.0,125.0 L920.0,125.0" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M1057.5,242.0 L1057.5,290.0" fill="none" stroke="#333" stroke-width="1.2"  marker-end="url(#open)"/>
+<g><rect x="40" y="40" width="150" height="62" rx="4" fill="#e8eef7" stroke="#334" stroke-width="1.2"/>
+<text x="115.0" y="60" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">Main</text>
+<line x1="40" y1="68" x2="190" y2="68" stroke="#334"/>
+<text x="48" y="81">+main(String[])$</text>
+</g>
+<g><rect x="360" y="40" width="464" height="382" rx="4" fill="#fff1d6" stroke="#334" stroke-width="1.2"/>
+<text x="592.0" y="60" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">Experiments</text>
+<line x1="360" y1="68" x2="824" y2="68" stroke="#334"/>
+<text x="368" y="81">-serviceclass1, serviceclass2 : ServiceClass</text>
+<text x="368" y="97">-petrinet : PetriNet</text>
+<text x="368" y="113">-marking : Marking</text>
+<text x="368" y="129">-endpointType : EndpointType</text>
+<text x="368" y="145">-analysis : Analysis</text>
+<text x="368" y="161">-throughputRewards : boolean</text>
+<text x="368" y="177">-caseTitle : String</text>
+<line x1="360" y1="186" x2="824" y2="186" stroke="#334"/>
+<text x="368" y="203">+buildPetriNet(Platform, EndpointType)</text>
+<text x="368" y="219">+buildPetriNetSingleEndpoint(Platform, EndpointType)</text>
+<text x="368" y="235">+buildPetriNetSharedEndpoint(Platform)</text>
+<text x="368" y="251">+replicaEffects(..) / capacityEffects(..)</text>
+<text x="368" y="267">+arrivalRateEffects(..) / serviceRateEffects(..)</text>
+<text x="368" y="283">+arrivalRateBothEffects(..) / serviceRateBothEffects(..)</text>
+<text x="368" y="299">+throughputEffects(List&lt;ThroughputScenario&gt;, ExperimentType)</text>
+<text x="368" y="315">     : List&lt;ThroughputResult&gt;</text>
+<text x="368" y="331">+throughputEffectsSegregatedEndpoint(List&lt;ThroughputResult&gt;, ..)</text>
+<text x="368" y="347">+transientAnalysis(ExperimentType)</text>
+<text x="368" y="363">+steadyStateAnalysis()</text>
+<text x="368" y="379">-getAnalysis() : Analysis</text>
+<text x="368" y="395">-segregatedEndpoint(..) : EndpointSteady</text>
+<text x="368" y="411">-steadyThroughput(ThroughputScenario, int) : ThroughputResult</text>
+</g>
+<g><rect x="380" y="480" width="254" height="96" rx="4" fill="#fff1d6" stroke="#334" stroke-width="1.2"/>
+<text x="507.0" y="498" text-anchor="middle" font-size="11" fill="#555" font-family="Segoe UI, Arial, sans-serif">«record»</text>
+<text x="507.0" y="514" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">EndpointSteady</text>
+<line x1="380" y1="522" x2="634" y2="522" stroke="#334"/>
+<text x="388" y="535">throughput, rejectionRate : double</text>
+<text x="388" y="551">busy, idle : double</text>
+<text x="388" y="567">transientCurves : Analysis</text>
+</g>
+<g><rect x="880" y="470" width="163" height="110" rx="4" fill="#e3f4e8" stroke="#334" stroke-width="1.2"/>
+<text x="961.5" y="490" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">ServiceClass</text>
+<line x1="880" y1="498" x2="1043" y2="498" stroke="#334"/>
+<text x="888" y="511">-arrivalRate : int</text>
+<text x="888" y="527">-serviceRate : int</text>
+<line x1="880" y1="536" x2="1043" y2="536" stroke="#334"/>
+<text x="888" y="553">+get/setArrivalRate()</text>
+<text x="888" y="569">+get/setServiceRate()</text>
+</g>
+<g><rect x="1060" y="470" width="156" height="110" rx="4" fill="#e3f4e8" stroke="#334" stroke-width="1.2"/>
+<text x="1138.0" y="490" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">Platform</text>
+<line x1="1060" y1="498" x2="1216" y2="498" stroke="#334"/>
+<text x="1068" y="511">-capacity : int</text>
+<text x="1068" y="527">-replicas : int</text>
+<line x1="1060" y1="536" x2="1216" y2="536" stroke="#334"/>
+<text x="1068" y="553">+getCapacity() : int</text>
+<text x="1068" y="569">+getReplicas() : int</text>
+</g>
+<g><rect x="880" y="620" width="289" height="90" rx="4" fill="#e3f4e8" stroke="#334" stroke-width="1.2"/>
+<text x="1024.5" y="638" text-anchor="middle" font-size="11" fill="#555" font-family="Segoe UI, Arial, sans-serif">«utility»</text>
+<text x="1024.5" y="654" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">EndpointSegregato</text>
+<line x1="880" y1="662" x2="1169" y2="662" stroke="#334"/>
+<text x="888" y="675">+build(PetriNet, Marking, int endpoint,</text>
+<text x="888" y="691">      ServiceClass, Platform)$</text>
+</g>
+<g><rect x="880" y="730" width="310" height="90" rx="4" fill="#e3f4e8" stroke="#334" stroke-width="1.2"/>
+<text x="1035.0" y="748" text-anchor="middle" font-size="11" fill="#555" font-family="Segoe UI, Arial, sans-serif">«utility»</text>
+<text x="1035.0" y="764" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">Endpointcondivisi</text>
+<line x1="880" y1="772" x2="1190" y2="772" stroke="#334"/>
+<text x="888" y="785">+build(PetriNet, Marking, ServiceClass s1,</text>
+<text x="888" y="801">      ServiceClass s2, Platform)$</text>
+</g>
+<g><rect x="920" y="290" width="240" height="138" rx="4" fill="#f1e9fb" stroke="#334" stroke-width="1.2"/>
+<text x="1040.0" y="308" text-anchor="middle" font-size="11" fill="#555" font-family="Segoe UI, Arial, sans-serif">«record»</text>
+<text x="1040.0" y="324" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">ThroughputScenario</text>
+<line x1="920" y1="332" x2="1160" y2="332" stroke="#334"/>
+<text x="928" y="345">name : String</text>
+<text x="928" y="361">arrivalRate1, serviceRate1 : int</text>
+<text x="928" y="377">arrivalRate2, serviceRate2 : int</text>
+<text x="928" y="393">LOAD_CASES, MIX_CASES$ : List</text>
+<line x1="920" y1="402" x2="1160" y2="402" stroke="#334"/>
+<text x="928" y="419">+rho(int replicas) : double</text>
+</g>
+<g><rect x="920" y="40" width="275" height="202" rx="4" fill="#f1e9fb" stroke="#334" stroke-width="1.2"/>
+<text x="1057.5" y="58" text-anchor="middle" font-size="11" fill="#555" font-family="Segoe UI, Arial, sans-serif">«record»</text>
+<text x="1057.5" y="74" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">ThroughputResult</text>
+<line x1="920" y1="82" x2="1195" y2="82" stroke="#334"/>
+<text x="928" y="95">label : String</text>
+<text x="928" y="111">scenario : ThroughputScenario</text>
+<text x="928" y="127">replicas : int</text>
+<text x="928" y="143">rejectionProbability : double</text>
+<text x="928" y="159">x1, x2 : double</text>
+<text x="928" y="175">busy1, busy2, idle : double</text>
+<line x1="920" y1="184" x2="1195" y2="184" stroke="#334"/>
+<text x="928" y="201">+withLabel(String) : ThroughputResult</text>
+<text x="928" y="217">+rejected1(), rejected2() : double</text>
+<text x="928" y="233">+rho() : double</text>
+</g>
+<g><rect x="380" y="620" width="282" height="90" rx="4" fill="#fde8e8" stroke="#334" stroke-width="1.2"/>
+<text x="521.0" y="638" text-anchor="middle" font-size="11" fill="#555" font-family="Segoe UI, Arial, sans-serif">«utility»</text>
+<text x="521.0" y="654" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">Reward</text>
+<line x1="380" y1="662" x2="662" y2="662" stroke="#334"/>
+<text x="388" y="675">+of(EndpointType, boolean throughput)$</text>
+<text x="388" y="691">     : Map&lt;RewardKind, String&gt;</text>
+</g>
+<g><rect x="40" y="780" width="233" height="154" rx="4" fill="#fde8e8" stroke="#334" stroke-width="1.2"/>
+<text x="156.5" y="798" text-anchor="middle" font-size="11" fill="#555" font-family="Segoe UI, Arial, sans-serif">«enumeration»</text>
+<text x="156.5" y="814" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">RewardKind</text>
+<line x1="40" y1="822" x2="273" y2="822" stroke="#334"/>
+<text x="48" y="835">REJECTION, IDLE</text>
+<text x="48" y="851">THROUGHPUT1, THROUGHPUT2</text>
+<text x="48" y="867">BUSY1, BUSY2</text>
+<line x1="40" y1="876" x2="273" y2="876" stroke="#334"/>
+<text x="48" y="893">+throughput(int)$, busy(int)$</text>
+<text x="48" y="909">+isBusy(), isThroughput()</text>
+<text x="48" y="925">+label(), shortLabel(), color()</text>
+</g>
+<g><rect x="380" y="775" width="310" height="170" rx="4" fill="#fde8e8" stroke="#334" stroke-width="1.2"/>
+<text x="535.0" y="793" text-anchor="middle" font-size="11" fill="#555" font-family="Segoe UI, Arial, sans-serif">«record»</text>
+<text x="535.0" y="809" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">Analysis</text>
+<line x1="380" y1="817" x2="690" y2="817" stroke="#334"/>
+<text x="388" y="830">endpoint : EndpointType</text>
+<text x="388" y="846">marking : Marking</text>
+<text x="388" y="862">curves : Map&lt;RewardKind, Curve&gt;</text>
+<text x="388" y="878">step, timeLimit : double</text>
+<line x1="380" y1="887" x2="690" y2="887" stroke="#334"/>
+<text x="388" y="904">+of(EndpointType, PetriNet, Marking, Map)$</text>
+<text x="388" y="920">+curve(RewardKind) : Curve</text>
+<text x="388" y="936">+steady(RewardKind) : double</text>
+</g>
+<g><rect x="420" y="990" width="198" height="154" rx="4" fill="#fde8e8" stroke="#334" stroke-width="1.2"/>
+<text x="519.0" y="1008" text-anchor="middle" font-size="11" fill="#555" font-family="Segoe UI, Arial, sans-serif">«record»</text>
+<text x="519.0" y="1024" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">Curve</text>
+<line x1="420" y1="1032" x2="618" y2="1032" stroke="#334"/>
+<text x="428" y="1045">label, shortLabel : String</text>
+<text x="428" y="1061">color : Color</text>
+<text x="428" y="1077">throughput : boolean</text>
+<text x="428" y="1093">values : double[]</text>
+<text x="428" y="1109">regime : double</text>
+<line x1="420" y1="1118" x2="618" y2="1118" stroke="#334"/>
+<text x="428" y="1135">+plus(Curve, ..) : Curve</text>
+</g>
+<g><rect x="40" y="430" width="198" height="122" rx="4" fill="#e8eef7" stroke="#334" stroke-width="1.2"/>
+<text x="139.0" y="448" text-anchor="middle" font-size="11" fill="#555" font-family="Segoe UI, Arial, sans-serif">«enumeration»</text>
+<text x="139.0" y="464" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">EndpointType</text>
+<line x1="40" y1="472" x2="238" y2="472" stroke="#334"/>
+<text x="48" y="485">ENDPOINT1, ENDPOINT2</text>
+<text x="48" y="501">SHARED_ENDPOINTS</text>
+<line x1="40" y1="510" x2="238" y2="510" stroke="#334"/>
+<text x="48" y="527">+numbers() : List&lt;Integer&gt;</text>
+<text x="48" y="543">+single(int)$</text>
+</g>
+<g><rect x="40" y="260" width="247" height="138" rx="4" fill="#e8eef7" stroke="#334" stroke-width="1.2"/>
+<text x="163.5" y="278" text-anchor="middle" font-size="11" fill="#555" font-family="Segoe UI, Arial, sans-serif">«enumeration»</text>
+<text x="163.5" y="294" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">ExperimentType</text>
+<line x1="40" y1="302" x2="287" y2="302" stroke="#334"/>
+<text x="48" y="315">REPLICAS, CAPACITY,</text>
+<text x="48" y="331">ARRIVAL_RATE, SERVICE_RATE,</text>
+<text x="48" y="347">THROUGHPUT_LOAD, THROUGHPUT_MIX,</text>
+<text x="48" y="363">SEGREGATION, SEGREGATED_SCENARIOS</text>
+<line x1="40" y1="372" x2="287" y2="372" stroke="#334"/>
+<text x="48" y="389">+title(), fileLabel() : String</text>
+</g>
+<g><rect x="40" y="140" width="254" height="80" rx="4" fill="#e8eef7" stroke="#334" stroke-width="1.2"/>
+<text x="167.0" y="158" text-anchor="middle" font-size="11" fill="#555" font-family="Segoe UI, Arial, sans-serif">«utility»</text>
+<text x="167.0" y="174" text-anchor="middle" font-weight="bold" font-size="13" font-family="Segoe UI, Arial, sans-serif">Constants</text>
+<line x1="40" y1="182" x2="294" y2="182" stroke="#334"/>
+<text x="48" y="195">MAX_REPLICAS, MAX_CAPACITY$</text>
+<text x="48" y="211">ARRIVAL_RATE1/2$, SERVICE_RATE1/2$</text>
+</g>
+<rect x="261.7" y="61.0" width="26.6" height="16" rx="3" fill="#fff"/><text x="275.0" y="73.0" text-anchor="middle" font-size="11" font-family="Segoe UI, Arial, sans-serif" fill="#444">usa</text>
+<rect x="630.9" y="7.0" width="138.2" height="16" rx="3" fill="#fff"/><text x="700.0" y="19.0" text-anchor="middle" font-size="11" font-family="Segoe UI, Arial, sans-serif" fill="#444">LOAD_CASES, MIX_CASES</text>
+<rect x="512.6" y="442.0" width="94.8" height="16" rx="3" fill="#fff"/><text x="560.0" y="454.0" text-anchor="middle" font-size="11" font-family="Segoe UI, Arial, sans-serif" fill="#444">classe interna</text>
+<rect x="627.4" y="591.0" width="45.2" height="16" rx="3" fill="#fff"/><text x="650.0" y="603.0" text-anchor="middle" font-size="11" font-family="Segoe UI, Arial, sans-serif" fill="#444">reward</text>
+<rect x="690.7" y="741.0" width="88.6" height="16" rx="3" fill="#fff"/><text x="735.0" y="753.0" text-anchor="middle" font-size="11" font-family="Segoe UI, Arial, sans-serif" fill="#444">rete corrente</text>
+<rect x="540.2" y="961.0" width="119.6" height="16" rx="3" fill="#fff"/><text x="600.0" y="973.0" text-anchor="middle" font-size="11" font-family="Segoe UI, Arial, sans-serif" fill="#444">una per RewardKind</text>
+<rect x="862.9" y="446.0" width="14.2" height="16" rx="3" fill="#fff"/><text x="870.0" y="458.0" text-anchor="middle" font-size="11" font-family="Segoe UI, Arial, sans-serif" fill="#444">2</text>
+<rect x="820.5" y="656.0" width="39.0" height="16" rx="3" fill="#fff"/><text x="840.0" y="668.0" text-anchor="middle" font-size="11" font-family="Segoe UI, Arial, sans-serif" fill="#444">build</text>
+<rect x="828.5" y="766.0" width="39.0" height="16" rx="3" fill="#fff"/><text x="848.0" y="778.0" text-anchor="middle" font-size="11" font-family="Segoe UI, Arial, sans-serif" fill="#444">build</text>
+<rect x="846.3" y="101.0" width="51.4" height="16" rx="3" fill="#fff"/><text x="872.0" y="113.0" text-anchor="middle" font-size="11" font-family="Segoe UI, Arial, sans-serif" fill="#444">produce</text>
+<text x="40" y="1184" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#555">Linea continua: associazione / composizione (◆) / classe interna (⊕). Tratteggiata: dipendenza (usa, crea). $ statico, * astratto, + public, - private, # protected.</text>
+</svg>

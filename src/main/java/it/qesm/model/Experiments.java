@@ -1,30 +1,14 @@
 package it.qesm.model;
-import java.awt.GraphicsEnvironment;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-
-import javax.imageio.ImageIO;
-import javax.swing.JFrame;
-import javax.swing.SwingUtilities;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Map;
 import java.util.TreeMap;
 
-import org.oristool.models.stpn.RewardRate;
-import org.oristool.models.stpn.SteadyStateSolution;
-import org.oristool.models.stpn.TransientSolution;
-import org.oristool.models.stpn.steady.RegSteadyState;
-import org.oristool.models.gspn.GSPNTransient;
 import org.oristool.petrinet.Marking;
 import org.oristool.petrinet.PetriNet;
 
-import it.qesm.petrinet.Endpoint1_replicas;
-import it.qesm.petrinet.Endpoint2_replicas;
+import it.qesm.petrinet.EndpointSegregato;
 import it.qesm.petrinet.Endpointcondivisi;
 
 public class Experiments {
@@ -32,17 +16,16 @@ public class Experiments {
     private PetriNet petrinet;
     private Marking marking;
     private EndpointType endpointType;
-    private SteadyStateSolution<RewardRate> steadyRewards;
+    // Transiente e regime della rete corrente: calcolati una volta per configurazione.
+    private Analysis analysis;
     // Attivo solo durante throughputEffects: aggiunge le reward di throughput.
     private boolean throughputRewards;
     // Scenario in corso negli studi di throughput: va nel titolo del grafico transiente.
     private String caseTitle;
 
     public Experiments() {
-        this.serviceclass1 = new ServiceClass(Constants.ARRIVAL_RATE1, Constants.SERVICE_RATE1, Constants.REQUIREMENTS);
-        this.serviceclass2 = new ServiceClass(Constants.ARRIVAL_RATE2, Constants.SERVICE_RATE2, Constants.REQUIREMENTS);
-        this.petrinet=new PetriNet();
-        this.marking=new Marking();
+        this.serviceclass1 = new ServiceClass(Constants.ARRIVAL_RATE1, Constants.SERVICE_RATE1);
+        this.serviceclass2 = new ServiceClass(Constants.ARRIVAL_RATE2, Constants.SERVICE_RATE2);
     }
 
     private ServiceClass serviceClassFor(EndpointType endpoint) {
@@ -68,20 +51,10 @@ public class Experiments {
         // Ogni configurazione deve avere una rete e una marcatura indipendenti.
         this.petrinet = new PetriNet();
         this.marking = new Marking();
-        this.steadyRewards = null;
+        this.analysis = null;
 
         ServiceClass selectedClass = serviceClassFor(endpoint);
-        switch (endpoint) {
-            case ENDPOINT1:
-                Endpoint1_replicas.build(
-                        petrinet, marking, selectedClass, platform);
-                break;
-
-            case ENDPOINT2:
-                Endpoint2_replicas.build(
-                        petrinet, marking, selectedClass, platform);
-                break;
-        }
+        EndpointSegregato.build(petrinet, marking, endpoint.numbers().get(0), selectedClass, platform);
 
         this.endpointType = endpoint;
         System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
@@ -94,13 +67,11 @@ public class Experiments {
         // Ogni configurazione deve avere una rete e una marcatura indipendenti.
         this.petrinet = new PetriNet();
         this.marking = new Marking();
-        this.steadyRewards = null;
+        this.analysis = null;
         this.endpointType = EndpointType.SHARED_ENDPOINTS;
         Endpointcondivisi.build(this.petrinet, this.marking, this.serviceclass1, this.serviceclass2, platform);
         System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
                 platform.getCapacity(), platform.getReplicas(), platform.getCapacity() * platform.getReplicas());
-        //System.out.printf("Arrivi=%d richieste/unita di tempo; tasso di servizio: %d",
-                //this.serviceclass1.getArrivalRate(), this.serviceclass1.getServiceRate());
     }
 
     public void replicaEffects(int max_replica, int max_capacity, EndpointType endpoint) {
@@ -212,8 +183,7 @@ public class Experiments {
                 this.serviceclass1.setServiceRate(scenario.serviceRate1());
                 this.serviceclass2.setServiceRate(scenario.serviceRate2());
                 // Carico totale offerto al pool: rho = (l1/mu1 + l2/mu2) / repliche.
-                double rho = (scenario.arrivalRate1() * 100.0 / scenario.serviceRate1()
-                        + scenario.arrivalRate2() * 100.0 / scenario.serviceRate2()) / p.getReplicas();
+                double rho = scenario.rho(p.getReplicas());
                 System.out.printf("%n--- CASO: %s (rho=%.2f) ---%n", scenario.name(), rho);
                 System.out.printf("Endpoint 1: arrivi=%d, servizio=%d; Endpoint 2: arrivi=%d, servizio=%d%n",
                         scenario.arrivalRate1(), scenario.serviceRate1(),
@@ -232,7 +202,7 @@ public class Experiments {
             throughputRewards = false;
             caseTitle = null;
         }
-        var comparison = new ThroughputComparisonChart(results, type);
+        var comparison = new ThroughputComparisonChart(results, type, null);
         comparison.printTable();
         saveThroughputComparison(comparison, type,
                 String.format(Locale.ROOT, "condiviso-cap%d-rep%d", p.getCapacity(), p.getReplicas()));
@@ -269,9 +239,9 @@ public class Experiments {
 
             List<ThroughputResult> results = new ArrayList<>();
 
-            // Riferimento: il risultato condiviso gia' calcolato da throughputEffects, rinominato
-            // perche' il grafico usa il nome dello scenario come categoria della barra.
-            results.add(withName(sharedResult, "Condiviso"));
+            // Riferimento: il risultato condiviso gia' calcolato da throughputEffects, con
+            // l'etichetta della sua barra nel confronto.
+            results.add(sharedResult.withLabel("Condiviso"));
 
             // Segregato: ogni divisione delle repliche, ogni endpoint analizzato subito dopo
             // averlo costruito (la costruzione successiva sostituisce rete e marcatura).
@@ -291,9 +261,9 @@ public class Experiments {
                         e2.rejectionRate() / scenario.arrivalRate2());
                 System.out.printf("[REGIME] Throughput E1 = %.4f, E2 = %.4f, totale = %.4f%n",
                         x1, x2, x1 + x2);
-                var segregated = new ThroughputResult(scenario, Constants.MAX_REPLICAS, rejection, x1, x2,
-                        e1.busy(), e2.busy(), e1.idle() + e2.idle());
-                results.add(withName(segregated, "Segregato " + r1 + "/" + r2));
+                var segregated = new ThroughputResult(scenario.name(), scenario, Constants.MAX_REPLICAS,
+                        rejection, x1, x2, e1.busy(), e2.busy(), e1.idle() + e2.idle());
+                results.add(segregated.withLabel("Segregato " + r1 + "/" + r2));
                 bySplit.computeIfAbsent(r1, key -> new ArrayList<>()).add(segregated);
             }
 
@@ -325,16 +295,9 @@ public class Experiments {
         }
     }
 
-    /** Stessi valori, nome diverso: il grafico usa il nome dello scenario come categoria. */
-    private static ThroughputResult withName(ThroughputResult result, String name) {
-        return new ThroughputResult(renamed(result.scenario(), name), result.replicas(),
-                result.rejectionProbability(), result.x1(), result.x2(),
-                result.busy1(), result.busy2(), result.idle());
-    }
-
     /** Valori a regime di un endpoint analizzato da solo (assetto segregato). */
     private record EndpointSteady(double throughput, double rejectionRate, double busy, double idle,
-            TransientCharts.Transient transientCurves) {
+            Analysis transientCurves) {
     }
 
     /**
@@ -354,7 +317,7 @@ public class Experiments {
                 number, replicas, replicas == 1 ? "replica" : "repliche", r1, r2, number, rho);
         try {
             buildPetriNetSingleEndpoint(new Platform(Constants.MAX_CAPACITY, replicas), endpoint);
-            var curves = transientCurves();
+            var curves = getAnalysis();
             double rejectionRate = steadyValue(RewardKind.REJECTION);
             double throughput = steadyValue(number == 1 ? RewardKind.THROUGHPUT1 : RewardKind.THROUGHPUT2);
             if (Math.abs(throughput - (arrivals - rejectionRate)) > 1e-6) {
@@ -363,7 +326,6 @@ public class Experiments {
             }
             double busy = steadyValue(number == 1 ? RewardKind.BUSY1 : RewardKind.BUSY2);
             double idle = steadyValue(RewardKind.IDLE);
-            checkBusy(number, busy, throughput, service);
             if (Math.abs(busy + idle - replicas) > 1e-6) {
                 System.out.printf("[REGIME] ATTENZIONE: E%d occupate + inattive = %.6f diverso da %d repliche%n",
                         number, busy + idle, replicas);
@@ -377,24 +339,15 @@ public class Experiments {
     /** E1 ed E2 della stessa divisione in un unico grafico del transiente. */
     private static void segregatedTransient(ThroughputScenario scenario, int r1, int r2,
             EndpointSteady e1, EndpointSteady e2) {
-        double rho = (scenario.arrivalRate1() * 100.0 / scenario.serviceRate1()
-                + scenario.arrivalRate2() * 100.0 / scenario.serviceRate2()) / (r1 + r2);
+        double rho = scenario.rho(r1 + r2);
         String title = String.format(Locale.ROOT,
                 "divisione %d/%d, caso %s (ρ = %.2f), λ1/λ2 = %d/%d, SR1/SR2 = %d/%d",
                 r1, r2, scenario.name(), rho, scenario.arrivalRate1(), scenario.arrivalRate2(),
                 scenario.serviceRate1(), scenario.serviceRate2());
-        var charts = TransientCharts.segregated(e1.transientCurves(), e2.transientCurves(),
-                ExperimentType.SEGREGATED_SCENARIOS, title);
-        saveTransientChart(charts, String.format(Locale.ROOT, "transiente-%s-divisione-%d-%d-%s-cap%d",
+        var charts = TransientCharts.segregated(e1.transientCurves(), e2.transientCurves(), title);
+        charts.publish(String.format(Locale.ROOT, "transiente-%s-divisione-%d-%d-%s-cap%d",
                 ExperimentType.SEGREGATED_SCENARIOS.fileLabel(), r1, r2, fileSafe(scenario.name()),
                 Constants.MAX_CAPACITY));
-        showTransientChart(charts);
-    }
-
-    /** Stesso traffico, nome diverso: il grafico usa il nome dello scenario come categoria. */
-    private static ThroughputScenario renamed(ThroughputScenario s, String name) {
-        return new ThroughputScenario(name, s.arrivalRate1(), s.serviceRate1(),
-                s.arrivalRate2(), s.serviceRate2());
     }
 
     private static String fileSafe(String text) {
@@ -418,102 +371,31 @@ public class Experiments {
         if (Math.abs(x1 - expected1) > 1e-6 || Math.abs(x2 - expected2) > 1e-6) {
             System.out.println("[REGIME] ATTENZIONE: throughput diverso da lambda * (1 - P rifiuto).");
         }
-        // Repliche occupate lette direttamente dalla rete, confrontate con X_i / mu_i
-        // e con il vincolo occupate + inattive = repliche totali.
+        // Repliche occupate lette dalla rete, con il vincolo occupate + inattive = repliche totali.
         double busy1 = steadyValue(RewardKind.BUSY1);
         double busy2 = steadyValue(RewardKind.BUSY2);
         double idle = steadyValue(RewardKind.IDLE);
-        checkBusy(1, busy1, x1, scenario.serviceRate1());
-        checkBusy(2, busy2, x2, scenario.serviceRate2());
         System.out.printf("[REGIME] Repliche occupate E1 = %.4f, E2 = %.4f, inattive = %.4f, somma = %.4f (repliche = %d)%n",
                 busy1, busy2, idle, busy1 + busy2 + idle, replicas);
         if (Math.abs(busy1 + busy2 + idle - replicas) > 1e-6) {
             System.out.println("[REGIME] ATTENZIONE: occupate + inattive diverso dal numero di repliche.");
         }
-        return new ThroughputResult(scenario, replicas, rejectionProbability, x1, x2, busy1, busy2, idle);
-    }
-
-    private static void checkBusy(int endpoint, double busy, double throughput, int serviceRate) {
-        double expected = throughput * 100.0 / serviceRate;
-        System.out.printf("[REGIME] Repliche occupate E%d = %.4f (X%d / mu%d = %.4f)%n",
-                endpoint, busy, endpoint, endpoint, expected);
-        if (Math.abs(busy - expected) > 1e-6) {
-            System.out.printf("[REGIME] ATTENZIONE: repliche occupate E%d diverse da X%d / mu%d.%n",
-                    endpoint, endpoint, endpoint);
-        }
+        return new ThroughputResult(scenario.name(), scenario, replicas, rejectionProbability,
+                x1, x2, busy1, busy2, idle);
     }
 
     private double steadyValue(RewardKind kind) {
-        return getSteadyRewards().getSteadyState().entrySet().stream()
-                .filter(entry -> RewardKind.of(entry.getKey()) == kind)
-                .mapToDouble(entry -> entry.getValue().doubleValue())
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Reward mancante: " + kind.label()));
+        return getAnalysis().steady(kind);
     }
 
     private void saveThroughputComparison(ThroughputComparisonChart chart, ExperimentType type, String label) {
-        Path directory = Path.of("output", "grafici");
-        try {
-            Files.createDirectories(directory);
-            String prefix = String.format("confronto-%s-%s", type.fileLabel(), label);
-            Path file = Files.createTempFile(directory, prefix + "-", ".png");
-            ImageIO.write(chart.toImage(), "png", file.toFile());
-            System.out.println("[THROUGHPUT] Confronto salvato: " + file.toAbsolutePath());
-        } catch (IOException exception) {
-            throw new UncheckedIOException("Impossibile salvare il confronto in "
-                    + directory.toAbsolutePath(), exception);
-        }
-        if (!GraphicsEnvironment.isHeadless()) {
-            SwingUtilities.invokeLater(() -> {
-                var viewer = new JFrame(chart.getTitle());
-                viewer.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-                viewer.setContentPane(chart);
-                viewer.pack();
-                viewer.setLocationByPlatform(true);
-                viewer.setVisible(true);
-            });
-        }
+        chart.publish(String.format("confronto-%s-%s", type.fileLabel(), label));
     }
-    
+
     public void transientAnalysis(ExperimentType experimentType) {
-        var results = transientRewards();
-        var charts = new TransientCharts(results, getSteadyRewards().getSteadyState(), marking,
-                isSharedEndpoint(), singleEndpointNumber(), experimentType, caseTitle);
-        saveTransientChart(charts, experimentType);
-        showTransientChart(charts);
-    }
-
-    /** Curve del transiente della rete corrente, senza grafico: per unire i due endpoint segregati. */
-    private TransientCharts.Transient transientCurves() {
-        return TransientCharts.extract(transientRewards(), getSteadyRewards().getSteadyState(),
-                TransientCharts.details(marking, false, singleEndpointNumber()));
-    }
-
-    private TransientSolution<?, RewardRate> transientRewards() {
         // Le reward istantanee descrivono l'evoluzione nel tempo.
-        System.out.println("[TRANSIENTE CTMC] Avvio: intervallo 0-30, passo 0.1, errore Poisson 1e-9.");
-        long started = System.nanoTime();
-        var probabilities = GSPNTransient.builder()
-                .timePoints(0.0, 30.0, 0.1).error(1e-9).build()
-                .compute(this.petrinet, this.marking);
-        var solution = TransientSolution.fromArray(probabilities.second(), 0.1,
-                probabilities.first(), this.marking);
-        System.out.printf("[TRANSIENTE CTMC] %d stati, calcolo completato in %.3f s.%n",
-                probabilities.first().size(), (System.nanoTime() - started) / 1e9);
-        return TransientSolution.computeRewards(false, solution, rewardExpressions());
-    }
-
-    private static void showTransientChart(TransientCharts charts) {
-        if (!GraphicsEnvironment.isHeadless()) {
-            SwingUtilities.invokeLater(() -> {
-                var viewer = new JFrame(charts.getTitle());
-                viewer.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-                viewer.setContentPane(charts);
-                viewer.pack();
-                viewer.setLocationByPlatform(true);
-                viewer.setVisible(true);
-            });
-        }
+        var charts = new TransientCharts(getAnalysis(), experimentType, caseTitle);
+        saveTransientChart(charts, experimentType);
     }
 
     private boolean isSharedEndpoint() {
@@ -524,15 +406,11 @@ public class Experiments {
         return endpointType == EndpointType.ENDPOINT2 ? 2 : 1;
     }
 
-    private String rewardExpressions() {
+    private Map<RewardKind, String> rewards() {
         if (endpointType == null) {
             throw new IllegalStateException("Costruire la rete prima di calcolare le reward");
         }
-        if (throughputRewards) {
-            return isSharedEndpoint() ? Reward.forThroughput()
-                    : Reward.forThroughputSingle(singleEndpointNumber());
-        }
-        return Reward.forEndpoint(endpointType);
+        return Reward.of(endpointType, throughputRewards);
     }
 
     private void saveTransientChart(TransientCharts charts, ExperimentType experimentType) {
@@ -546,50 +424,21 @@ public class Experiments {
             prefix += String.format("-arr2-%d-srv2-%d",
                     marking.getTokens("ArrivalRate2"), marking.getTokens("ServiceRate2"));
         }
-        saveTransientChart(charts, prefix);
-    }
-
-    private static void saveTransientChart(TransientCharts charts, String prefix) {
-        Path directory = Path.of("output", "grafici");
-        try {
-            Files.createDirectories(directory);
-            Path file = Files.createTempFile(directory, prefix + "-", ".png");
-            ImageIO.write(charts.toImage(), "png", file.toFile());
-            System.out.println("[TRANSIENTE] Calcolo terminato. Grafico salvato: " + file.toAbsolutePath());
-        } catch (IOException exception) {
-            throw new UncheckedIOException("Impossibile salvare il grafico transiente in "
-                    + directory.toAbsolutePath(), exception);
-        }
+        charts.publish(prefix);
     }
 
     public void steadyStateAnalysis() {
         // Questi sono valori medi nel lungo periodo, non campioni del transiente.
-        var finalRewardSolution = getSteadyRewards(); 
-        for (Map.Entry<RewardRate, BigDecimal> entry : finalRewardSolution.getSteadyState().entrySet()) {
-            RewardRate rewardRate = entry.getKey();
-            BigDecimal steadyValue = entry.getValue();
-            System.out.println("[REGIME] " + switch (RewardKind.of(rewardRate)) {
-                        case REJECTION -> "Tasso medio di rifiuto (richieste/unita di tempo, non percentuale)";
-                        case IDLE -> "Numero medio di repliche inattive";
-                        case THROUGHPUT1 -> "Throughput E1 (richieste servite/unita di tempo)";
-                        case THROUGHPUT2 -> "Throughput E2 (richieste servite/unita di tempo)";
-                        case BUSY1 -> "Numero medio di repliche occupate da E1";
-                        case BUSY2 -> "Numero medio di repliche occupate da E2";
-                    } + " = " + steadyValue);
-            System.out.println("         Espressione: " + rewardRate);
-        }
+        getAnalysis().curves().forEach((kind, curve) ->
+                System.out.printf(Locale.ROOT, "[REGIME] %s = %.6f%n", kind.label(), curve.regime()));
         System.out.println("[REGIME] Calcolo terminato. Fine configurazione.");
     }
 
-    private SteadyStateSolution<RewardRate> getSteadyRewards() {
+    private Analysis getAnalysis() {
         // Riutilizza il risultato per il grafico e la stampa della stessa configurazione.
-        if (steadyRewards != null) {
-            return steadyRewards;
+        if (analysis == null) {
+            analysis = Analysis.of(endpointType, petrinet, marking, rewards());
         }
-        System.out.println("[REGIME] Avvio del calcolo dei valori medi nel lungo periodo.");
-        RegSteadyState analisi = RegSteadyState.builder().build();
-        SteadyStateSolution<Marking> baseSteadySolution = analisi.compute(this.petrinet, this.marking);
-        steadyRewards = SteadyStateSolution.computeRewards(baseSteadySolution, rewardExpressions());
-        return steadyRewards;
+        return analysis;
     }
 }

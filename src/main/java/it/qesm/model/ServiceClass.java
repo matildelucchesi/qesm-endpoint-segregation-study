@@ -1,14 +1,13 @@
 package it.qesm.model;
 
+/** Tassi di un endpoint: arrivi e servizio (in centesimi), modificati dagli studi. */
 public class ServiceClass {
     private int arrivalRate;
-    private int serviceRate; 
-    private final int requirements; 
+    private int serviceRate;
 
-    public ServiceClass(int arrivalRate, int serviceRate, int requirements) {
+    public ServiceClass(int arrivalRate, int serviceRate) {
         this.arrivalRate = arrivalRate;
         this.serviceRate = serviceRate;
-        this.requirements = requirements;
     }
 
     public int getArrivalRate() {
@@ -26,11 +25,4 @@ public class ServiceClass {
     public void setServiceRate(int serviceRate) {
         this.serviceRate = serviceRate;
     }
-
-    public int getRequirements() {
-        return requirements;
-    }
-};
-
-
-
+}

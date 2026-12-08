@@ -6,7 +6,6 @@ public enum ExperimentType {
     CAPACITY("Effetto della capacita per replica", "capacita"),
     ARRIVAL_RATE("Effetto del tasso di arrivo", "tasso-arrivo"),
     SERVICE_RATE("Effetto del tasso di servizio", "tasso-servizio"),
-    SINGLE_CONFIGURATION("Analisi di una singola configurazione", "configurazione"),
     THROUGHPUT_LOAD("Pool condiviso: carico crescente (basso, medio, alto)", "throughput-carico"),
     THROUGHPUT_MIX("Pool condiviso: mix a parita di carico totale", "throughput-mix"),
     SEGREGATION("Pool condiviso contro endpoint segregati", "segregazione"),
