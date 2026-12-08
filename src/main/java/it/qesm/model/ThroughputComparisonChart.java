@@ -39,13 +39,26 @@ public final class ThroughputComparisonChart extends JPanel {
     private final JFreeChart replicas;
     private final List<ThroughputResult> results;
     private final String title;
+    private final String headline;
 
     public ThroughputComparisonChart(List<ThroughputResult> results, ExperimentType type) {
+        this(results, type, null);
+    }
+
+    /**
+     * @param caseTitle scenario a cui si riferiscono tutte le barre (confronto con la
+     *                  segregazione); null quando le barre sono scenari diversi.
+     */
+    public ThroughputComparisonChart(List<ThroughputResult> results, ExperimentType type, String caseTitle) {
         if (results.isEmpty()) {
             throw new IllegalArgumentException("Nessuno scenario da confrontare");
         }
         this.results = List.copyOf(results);
-        this.title = "Confronto a regime - " + type.title();
+        // Intestazione: l'esperimento. Sottotitolo: lo scenario, oppure il confronto fra scenari.
+        this.headline = type.title();
+        this.title = caseTitle != null
+                ? "Confronto a regime - " + caseTitle
+                : "Confronto a regime fra gli scenari";
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(Color.WHITE);
 
@@ -124,7 +137,7 @@ public final class ThroughputComparisonChart extends JPanel {
     }
 
     public String getTitle() {
-        return "Endpoint segregati con risorse condivise - " + title;
+        return headline + " - " + title;
     }
 
     public BufferedImage toImage() {
@@ -150,7 +163,7 @@ public final class ThroughputComparisonChart extends JPanel {
         graphics.setColor(Color.WHITE);
         graphics.fillRect(0, 0, WIDTH, HEIGHT);
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        centered(graphics, "Endpoint segregati con risorse condivise", 27, WIDTH / 2, 25);
+        centered(graphics, headline, 27, WIDTH / 2, 25);
         centered(graphics, title, 53, WIDTH / 2, 20);
         drawChart(graphics, requests, 20, 75, 960, 640);
         drawChart(graphics, replicas, 1000, 75, 580, 640);
@@ -158,12 +171,14 @@ public final class ThroughputComparisonChart extends JPanel {
 
     /** La tabella dei valori a regime va in console: nel PNG resta solo il grafico. */
     public void printTable() {
-        System.out.println("[THROUGHPUT] " + title);
-        System.out.printf("%-12s %9s %9s %10s %8s %8s %8s %8s %12s%n", "Scenario", "l1/l2", "SR1/SR2",
+        // Le console di Windows (code page 850/1252) non hanno le lettere greche: in console
+        // vanno scritte per esteso, nel grafico restano simboli.
+        System.out.println("[THROUGHPUT] " + getTitle().replace("ρ", "rho").replace("λ", "lambda"));
+        System.out.printf("%-14s %9s %9s %10s %8s %8s %8s %8s %12s%n", "Scenario", "l1/l2", "SR1/SR2",
                 "P rifiuto", "X1", "X2", "X tot", "Inattive", "Occ. E1/E2");
         for (var result : results) {
             var scenario = result.scenario();
-            System.out.printf(Locale.ROOT, "%-12s %9s %9s %10.4f %8.3f %8.3f %8.3f %8.2f %12s%n",
+            System.out.printf(Locale.ROOT, "%-14s %9s %9s %10.4f %8.3f %8.3f %8.3f %8.2f %12s%n",
                     scenario.name(),
                     scenario.arrivalRate1() + "/" + scenario.arrivalRate2(),
                     scenario.serviceRate1() + "/" + scenario.serviceRate2(),

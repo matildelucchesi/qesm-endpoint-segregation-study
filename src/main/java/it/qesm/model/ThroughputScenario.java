@@ -17,4 +17,5 @@ public record ThroughputScenario(String name,
             new ThroughputScenario("Prevale E1", 4, 25, 2, 50),
             new ThroughputScenario("Intermedio", 3, 25, 4, 50),
             new ThroughputScenario("Prevale E2", 2, 25, 6, 50));
+
 }

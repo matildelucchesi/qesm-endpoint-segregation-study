@@ -193,10 +193,10 @@
         <property id="transition.stochastic" lambda="min(Replicas,AtService1+AtService2)*AtService1/(AtService1+AtService2)*ServiceRate1/100" property-data-type="3.type.exponential" satellite-x="1262" satellite-y="388"/>
       </properties>
     </transition>
-    <note height="283" uuid="0ac5f55b-ce11-4b0c-8e96-458d770406e1" width="763" x="1270" y="-69">
+    <note height="283" uuid="0ac5f55b-ce11-4b0c-8e96-458d770406e1" width="763" x="2156" y="-82">
       <features/>
       <properties/>
-                        28 agosto  2026
+                              28 agosto  2026
 per un elaborato QESM (Fatema)
 serve a studiare se conviene segregare endpoints eterogenei o se è meglio tenerli nello stesso microservizio
 Questo è il modello ceh aggrega due classi di servizio nello stesso container.
@@ -209,11 +209,12 @@ Pool; If(Pool==0,ArrivalRate1,0); If(Pool==0,ArrivalRate2,0)
 
 If(Pool==0,ArrivalRate1+ArrivalRate2,0);If(AtService1+AtService2&lt;Replicas,Replicas-AtService1-AtService2,0)
     
+    
     </note>
     <note height="197" uuid="3f10c8ff-ae14-419c-addd-eb909b4e0448" width="596" x="893" y="1233">
       <features/>
       <properties/>
-                                                                              If(Queue&lt;PoolSize,PoolSize-Queue,0);If(Queue==QueueSize&amp;&amp;Ph4&gt;0,4,0);Queue
+                                                                                    If(Queue&lt;PoolSize,PoolSize-Queue,0);If(Queue==QueueSize&amp;&amp;Ph4&gt;0,4,0);Queue
 
 
                                     rewards of interest
@@ -252,72 +253,73 @@ Queue;If(Queue==QueueSize,1,0);If(Queue==0,1,0);If(Queue==1,1,0);If(Queue==2,1,0
     
     
     
+    
     </note>
-    <inhibitor-arc from="145d58db-46d3-4b81-adde-8235afcfca2a" to="b3e21a57-a333-42e6-9141-2b97696e90f9" uuid="cf1a754f-46c3-4b1e-8505-90931313dded">
+    <inhibitor-arc from="145d58db-46d3-4b81-adde-8235afcfca2a" to="b78df3a9-91a3-4f0f-b093-5c33e02963cb" uuid="3e7f4d54-5475-4a9c-a118-2b01f364f219">
       <features/>
       <properties/>
     </inhibitor-arc>
-    <inhibitor-arc from="145d58db-46d3-4b81-adde-8235afcfca2a" to="b78df3a9-91a3-4f0f-b093-5c33e02963cb" uuid="e40faaf8-c9d8-4342-8558-fa9554c34c01">
+    <inhibitor-arc from="145d58db-46d3-4b81-adde-8235afcfca2a" to="b3e21a57-a333-42e6-9141-2b97696e90f9" uuid="62d2b40d-96f0-4ca4-9814-44344160708b">
       <features/>
       <properties/>
     </inhibitor-arc>
-    <arc from="f8547cd4-b863-40c8-b55a-be2c4ab08315" to="145d58db-46d3-4b81-adde-8235afcfca2a" uuid="0416650d-8263-40b6-a797-f58a57fa6077">
+    <arc from="581dd825-c863-476e-bbc9-f90779707cb5" to="901aa7d6-46d3-4d9f-b1cb-c334ad73145b" uuid="02577300-288d-4f3f-8709-0bf203bf614a">
       <features/>
       <properties/>
     </arc>
-    <arc from="0f69f08e-1b21-49ce-b613-52cca8922fbf" to="86ce4c56-09f8-4aa0-b61a-dcd89f57c74f" uuid="06cf731b-8f23-4c54-b775-c63d55942ef4">
+    <arc from="f8547cd4-b863-40c8-b55a-be2c4ab08315" to="145d58db-46d3-4b81-adde-8235afcfca2a" uuid="238de3cf-a7c6-44c9-a9e6-555c27dc8580">
       <features/>
       <properties/>
     </arc>
-    <arc from="15fa991b-3d16-418e-aab8-1f737df034b7" to="82903c36-8cd7-47b2-8856-9743593874b9" uuid="2690eace-3b67-41de-90b3-12745ff40513">
+    <arc from="145d58db-46d3-4b81-adde-8235afcfca2a" to="86fb998c-f627-40b8-9bc7-4fe2a7e206ee" uuid="318907c3-d83e-4217-af65-54d656884da2">
       <features/>
       <properties/>
     </arc>
-    <arc from="581dd825-c863-476e-bbc9-f90779707cb5" to="901aa7d6-46d3-4d9f-b1cb-c334ad73145b" uuid="29fe7e03-7cac-41aa-94da-375ccf26af1a">
+    <arc from="15fa991b-3d16-418e-aab8-1f737df034b7" to="82903c36-8cd7-47b2-8856-9743593874b9" uuid="36224e15-dacd-4684-8c29-4b5da5811fab">
       <features/>
       <properties/>
     </arc>
-    <arc from="5e6090d5-ce21-42aa-9e44-7f9463525223" to="145d58db-46d3-4b81-adde-8235afcfca2a" uuid="48c2830b-d47e-4dc7-b9dc-512cf92b16ca">
+    <arc from="23fab443-56de-4480-9d0a-227ff938f734" to="1628e0c0-dd0b-49aa-bc2b-a613d2a047ad" uuid="62136d3e-8e82-47a3-a3f5-c1b113aff46d">
       <features/>
       <properties/>
     </arc>
-    <arc from="82903c36-8cd7-47b2-8856-9743593874b9" to="23fab443-56de-4480-9d0a-227ff938f734" uuid="5d51bd35-fcbe-4ca3-a707-da6bd946f99d">
+    <arc from="86ce4c56-09f8-4aa0-b61a-dcd89f57c74f" to="b78df3a9-91a3-4f0f-b093-5c33e02963cb" uuid="72d737f4-866d-4a4e-a3aa-0043f8f71efa">
       <features/>
       <properties/>
     </arc>
-    <arc from="86fb998c-f627-40b8-9bc7-4fe2a7e206ee" to="285d8c67-0f24-4247-9ce0-16093941d204" uuid="5fd4747a-fd1b-4a12-85b8-37b79ed4fee8">
+    <arc from="86fb998c-f627-40b8-9bc7-4fe2a7e206ee" to="285d8c67-0f24-4247-9ce0-16093941d204" uuid="79a4a7f7-c80d-4c69-887e-276e41cddba7">
       <features/>
       <properties/>
     </arc>
-    <arc from="82903c36-8cd7-47b2-8856-9743593874b9" to="b3e21a57-a333-42e6-9141-2b97696e90f9" uuid="61516065-2d23-4b24-b0ef-7169df0773ee">
+    <arc from="5e6090d5-ce21-42aa-9e44-7f9463525223" to="145d58db-46d3-4b81-adde-8235afcfca2a" uuid="b0731dfd-4e65-434d-a9da-0683d8d67691">
       <features/>
       <properties/>
     </arc>
-    <arc from="86ce4c56-09f8-4aa0-b61a-dcd89f57c74f" to="b78df3a9-91a3-4f0f-b093-5c33e02963cb" uuid="61ea7dca-558d-4e6c-9180-4dd27e175684">
+    <arc from="1628e0c0-dd0b-49aa-bc2b-a613d2a047ad" to="f8547cd4-b863-40c8-b55a-be2c4ab08315" uuid="b3920740-f113-466c-83ca-09107b55fa4d">
       <features/>
       <properties/>
     </arc>
-    <arc from="23fab443-56de-4480-9d0a-227ff938f734" to="1628e0c0-dd0b-49aa-bc2b-a613d2a047ad" uuid="6a69a7ea-8098-4942-9ec6-94232162c296">
+    <arc from="145d58db-46d3-4b81-adde-8235afcfca2a" to="23fab443-56de-4480-9d0a-227ff938f734" uuid="b5a0b7b6-bdad-4ce2-9921-1c2b73377503">
       <features/>
       <properties/>
     </arc>
-    <arc from="86ce4c56-09f8-4aa0-b61a-dcd89f57c74f" to="86fb998c-f627-40b8-9bc7-4fe2a7e206ee" uuid="9d77d3d6-db1b-4c5d-8632-7a264deb46e9">
+    <arc from="82903c36-8cd7-47b2-8856-9743593874b9" to="b3e21a57-a333-42e6-9141-2b97696e90f9" uuid="c5c8c8b2-c107-4611-9bd2-40d4fb7afc03">
       <features/>
       <properties/>
     </arc>
-    <arc from="285d8c67-0f24-4247-9ce0-16093941d204" to="5e6090d5-ce21-42aa-9e44-7f9463525223" uuid="c02968c1-f4b0-4d34-ac3b-263a1ecd1c0c">
+    <arc from="0f69f08e-1b21-49ce-b613-52cca8922fbf" to="86ce4c56-09f8-4aa0-b61a-dcd89f57c74f" uuid="c7bdc4d4-944e-4217-a36c-33c7063c1c7f">
       <features/>
       <properties/>
     </arc>
-    <arc from="145d58db-46d3-4b81-adde-8235afcfca2a" to="86fb998c-f627-40b8-9bc7-4fe2a7e206ee" uuid="db09e6f1-d0d4-42a0-98bb-ac06677fadb5">
+    <arc from="82903c36-8cd7-47b2-8856-9743593874b9" to="23fab443-56de-4480-9d0a-227ff938f734" uuid="dab0888e-a3fb-4580-abe9-7562880f30dd">
       <features/>
       <properties/>
     </arc>
-    <arc from="1628e0c0-dd0b-49aa-bc2b-a613d2a047ad" to="f8547cd4-b863-40c8-b55a-be2c4ab08315" uuid="dba4d7bd-2a66-4174-86d2-2790857e768e">
+    <arc from="285d8c67-0f24-4247-9ce0-16093941d204" to="5e6090d5-ce21-42aa-9e44-7f9463525223" uuid="f2df665e-00f9-4255-b562-ed78c5768b10">
       <features/>
       <properties/>
     </arc>
-    <arc from="145d58db-46d3-4b81-adde-8235afcfca2a" to="23fab443-56de-4480-9d0a-227ff938f734" uuid="f145ec6d-8214-4d7e-9b60-605482917e52">
+    <arc from="86ce4c56-09f8-4aa0-b61a-dcd89f57c74f" to="86fb998c-f627-40b8-9bc7-4fe2a7e206ee" uuid="f4ccf0d6-24bb-4d58-8960-90f9dbea28b9">
       <features/>
       <properties/>
     </arc>
