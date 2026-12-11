@@ -13,7 +13,8 @@ public final class Reward {
 
     /**
      * Reward della rete indicata: sempre rifiuto e repliche inattive; con {@code throughput}
-     * anche throughput e repliche occupate di ogni endpoint presente.
+     * anche throughput e repliche occupate di ogni endpoint presente e, nel pool condiviso,
+     * il rifiuto di ciascun endpoint.
      */
     public static Map<RewardKind, String> of(EndpointType endpoint, boolean throughput) {
         return endpoint == EndpointType.SHARED_ENDPOINTS
@@ -42,6 +43,8 @@ public final class Reward {
                 "If(AtService1+AtService2<Replicas,Replicas-AtService1-AtService2,0)");
         if (throughput) {
             for (int endpoint = 1; endpoint <= 2; endpoint++) {
+                // Il pool pieno respinge le richieste di entrambi: rifiuto di E_i = lambda_i * P(Pool==0).
+                rewards.put(RewardKind.rejection(endpoint), "If(Pool==0,ArrivalRate" + endpoint + ",0)");
                 // Le repliche al lavoro (al massimo Replicas) si dividono in proporzione alle
                 // richieste di ciascun endpoint, come nelle transizioni service della rete.
                 String busy = "min(Replicas,AtService1+AtService2)*AtService" + endpoint

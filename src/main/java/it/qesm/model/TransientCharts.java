@@ -18,62 +18,83 @@ import org.jfree.data.xy.XYSeriesCollection;
 import org.oristool.petrinet.Marking;
 
 /**
- * Transiente di una rete (o di due endpoint segregati sommati): curve continue, regimi
- * tratteggiati e a destra i parametri degli endpoint. Con il throughput i grafici sono due.
+ * Transiente di una configurazione: curve continue e regimi tratteggiati. Negli studi di
+ * throughput i pannelli sono tre (rifiuto, repliche occupate, throughput), a tutta larghezza,
+ * con scale fissate da chi crea il grafico e i parametri degli endpoint in una riga sotto il
+ * titolo; negli altri studi c'e' un solo pannello, con i parametri in una colonna a destra.
  */
 public final class TransientCharts extends ChartPanel {
-    private static final double THROUGHPUT_TIME_LIMIT = 16;
+    // Fino a 30 le curve dei casi piu' lenti (pool condiviso sotto carico) arrivano al regime.
+    private static final double THROUGHPUT_TIME_LIMIT = 30;
+    private static final int TOP = 65;
+    private static final int PANEL_HEIGHT = 435;
+    private static final int PANEL_SPACING = 450;
+    // Negli studi di throughput la riga dei parametri sposta in basso i pannelli.
+    private static final int PARAMETER_LINE = 25;
+    private static final int FULL_WIDTH = 1555;
     private static final BasicStroke CURVE = new BasicStroke(1.8f);
     private static final BasicStroke REGIME = new BasicStroke(1.8f,
             BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10, new float[] {8, 6}, 0);
-    private static final Color TOTAL = new Color(128, 0, 160); // viola: throughput totale
+
+    /** Un pannello: titolo, curve e asse verticale; {@code upper} NaN lascia la scala automatica. */
+    private record Panel(String title, String axisLabel, List<Curve> curves, double upper) {
+    }
+
     private final List<JFreeChart> charts = new ArrayList<>();
     private final List<List<String>> endpointDetails;
+    private final String parameterLine;
 
-    /**
-     * Grafico di una sola rete (pool condiviso o endpoint isolato).
-     * @param caseTitle scenario degli studi di throughput; null negli altri studi.
-     */
-    public TransientCharts(Analysis analysis, ExperimentType experimentType, String caseTitle) {
-        this(caseTitle != null ? experimentType.title() : configuration(analysis.endpoint()),
-                "Transiente - " + (caseTitle != null ? caseTitle : experimentType.title()),
-                curvesOf(analysis), analysis, details(analysis));
+    /** Studi su repliche, capacita' e tassi: un pannello con rifiuto e repliche inattive. */
+    public TransientCharts(Analysis analysis, ExperimentType experimentType) {
+        this(configuration(analysis.endpoint()), "Transiente - " + experimentType.title(),
+                List.of(new Panel(null, "Valore medio della reward", baseCurves(analysis), Double.NaN)),
+                analysis.step(), analysis.timeLimit(), details(analysis), null);
     }
 
     /**
-     * Endpoint segregati E1 ed E2 in un unico grafico: rifiuto e repliche inattive complessivi
-     * (somma delle due reti indipendenti), throughput di ciascun endpoint e totale.
+     * Pool condiviso negli studi di throughput.
+     * @param rejectionUpper limite dell'asse del rifiuto, uguale per i grafici da confrontare
+     * @param throughputUpper limite dell'asse del throughput
      */
-    public static TransientCharts segregated(Analysis e1, Analysis e2, String caseTitle) {
-        var curves = List.of(
-                e1.curve(RewardKind.REJECTION).plus(e2.curve(RewardKind.REJECTION),
-                        "Tasso di rifiuto complessivo", "rifiuto complessivo", RewardKind.REJECTION.color()),
-                e1.curve(RewardKind.IDLE).plus(e2.curve(RewardKind.IDLE),
-                        "Repliche inattive complessive", "inattive complessive", RewardKind.IDLE.color()),
-                e1.curve(RewardKind.THROUGHPUT1),
-                e2.curve(RewardKind.THROUGHPUT2),
-                total(e1.curve(RewardKind.THROUGHPUT1), e2.curve(RewardKind.THROUGHPUT2)));
-        var details = new ArrayList<List<String>>(details(e1));
-        details.addAll(details(e2));
-        return new TransientCharts(ExperimentType.SEGREGATED_SCENARIOS.title(), "Transiente - " + caseTitle,
-                curves, e1, details);
+    public static TransientCharts shared(Analysis analysis, ExperimentType experimentType, String caseTitle,
+            double rejectionUpper, double throughputUpper) {
+        return throughput(experimentType.title(), caseTitle, ThroughputCurves.shared(analysis),
+                analysis.marking().getTokens("Replicas"), rejectionUpper, throughputUpper,
+                analysis, sharedLine(analysis));
     }
 
-    private TransientCharts(String headline, String title, List<Curve> curves, Analysis timing,
-            List<List<String>> endpointDetails) {
-        super(curves.stream().anyMatch(Curve::throughput) ? 960 : 720, headline, title);
+    /** Endpoint segregati E1 ed E2 della stessa divisione, con le stesse scale del condiviso. */
+    public static TransientCharts segregated(Analysis e1, Analysis e2, String caseTitle,
+            double rejectionUpper, double throughputUpper) {
+        int replicas = e1.marking().getTokens("Replicas") + e2.marking().getTokens("Replicas");
+        return throughput(ExperimentType.SEGREGATED_SCENARIOS.title(), caseTitle,
+                ThroughputCurves.segregated(e1, e2), replicas, rejectionUpper, throughputUpper, e1,
+                endpointLine(e1) + SEPARATOR + endpointLine(e2));
+    }
+
+    private static TransientCharts throughput(String headline, String caseTitle, ThroughputCurves curves,
+            int replicas, double rejectionUpper, double throughputUpper, Analysis timing,
+            String parameterLine) {
+        var panels = List.of(
+                new Panel("Tasso di rifiuto", "Richieste rifiutate / unita di tempo",
+                        curves.rejection(), rejectionUpper),
+                // Asse fisso da 0 al numero di repliche: stesso riferimento in ogni assetto.
+                new Panel("Repliche occupate", "Repliche (in media)", curves.busy(), replicas),
+                new Panel("Throughput per endpoint", RewardKind.THROUGHPUT_UNIT,
+                        curves.throughput(), throughputUpper));
+        // Orizzonte degli studi di throughput, al massimo quello calcolato dall'analisi.
+        return new TransientCharts(headline, "Transiente - " + caseTitle, panels, timing.step(),
+                Math.min(THROUGHPUT_TIME_LIMIT, timing.timeLimit()), List.of(), parameterLine);
+    }
+
+    private TransientCharts(String headline, String title, List<Panel> panels, double step, double end,
+            List<List<String>> endpointDetails, String parameterLine) {
+        super(panels.size() == 1 ? 720 : TOP + PARAMETER_LINE + PANEL_SPACING * panels.size() + 5,
+                headline, title);
         this.endpointDetails = endpointDetails;
-        boolean throughput = curves.stream().anyMatch(Curve::throughput);
-        // Negli studi di throughput le dinamiche principali stanno nei primi istanti: asse piu corto.
-        double end = throughput ? Math.min(THROUGHPUT_TIME_LIMIT, timing.timeLimit()) : timing.timeLimit();
-        if (throughput) {
-            // Due grafici separati: unita diverse, scale diverse.
-            charts.add(chart("Tasso di rifiuto e repliche inattive",
-                    plot(curves, timing.step(), end, false, "Valore medio della reward")));
-            charts.add(chart("Throughput per endpoint",
-                    plot(curves, timing.step(), end, true, RewardKind.THROUGHPUT_UNIT)));
-        } else {
-            charts.add(chart(null, plot(curves, timing.step(), end, false, "Valore medio della reward")));
+        this.parameterLine = parameterLine;
+        for (var panel : panels) {
+            charts.add(chart(panel.title(), plot(panel, step, end)));
         }
     }
 
@@ -85,24 +106,42 @@ public final class TransientCharts extends ChartPanel {
         };
     }
 
-    /** Le repliche occupate non si disegnano; con due throughput si aggiunge il totale. */
-    private static List<Curve> curvesOf(Analysis analysis) {
+    /** Rifiuto e repliche inattive: le reward degli studi che non riguardano il throughput. */
+    private static List<Curve> baseCurves(Analysis analysis) {
         var curves = new ArrayList<Curve>();
         analysis.curves().forEach((kind, curve) -> {
-            if (!kind.isBusy()) {
+            if (kind == RewardKind.REJECTION || kind == RewardKind.IDLE) {
                 curves.add(curve);
             }
         });
-        var x1 = analysis.curves().get(RewardKind.THROUGHPUT1);
-        var x2 = analysis.curves().get(RewardKind.THROUGHPUT2);
-        if (x1 != null && x2 != null) {
-            curves.add(total(x1, x2));
-        }
         return curves;
     }
 
-    private static Curve total(Curve x1, Curve x2) {
-        return x1.plus(x2, "Throughput totale", "throughput totale", TOTAL);
+    private static final String SEPARATOR = "    \u00b7    ";
+
+    /** Riga dei parametri del pool condiviso: repliche del pool e tassi dei due endpoint. */
+    private static String sharedLine(Analysis analysis) {
+        var line = new StringBuilder("Pool: " + analysis.marking().getTokens("Replicas") + " repliche condivise");
+        for (int endpoint : analysis.endpoint().numbers()) {
+            line.append(SEPARATOR).append(rates(analysis.marking(), endpoint, "E" + endpoint + ": "));
+        }
+        return line.toString();
+    }
+
+    /** Parametri di un endpoint isolato: repliche e tassi, per esempio "E1: 1 replica, λ1 = 3, μ1 = 0.25". */
+    private static String endpointLine(Analysis analysis) {
+        int endpoint = analysis.endpoint().numbers().get(0);
+        int replicas = analysis.marking().getTokens("Replicas");
+        String prefix = "E" + endpoint + ": " + replicas + (replicas == 1 ? " replica, " : " repliche, ");
+        return rates(analysis.marking(), endpoint, prefix);
+    }
+
+    /** Tasso di arrivo e tasso di servizio effettivo (ServiceRate/100) di un endpoint. */
+    private static String rates(Marking marking, int endpoint, String prefix) {
+        String mu = BigDecimal.valueOf(marking.getTokens("ServiceRate" + endpoint), 2)
+                .stripTrailingZeros().toPlainString();
+        return prefix + "\u03bb" + endpoint + " = " + marking.getTokens("ArrivalRate" + endpoint)
+                + ", \u03bc" + endpoint + " = " + mu;
     }
 
     /** Parametri degli endpoint della rete, letti dalla marcatura iniziale. */
@@ -126,19 +165,15 @@ public final class TransientCharts extends ChartPanel {
         return blocks;
     }
 
-    /** Curve continue e regimi tratteggiati delle reward di throughput o delle altre. */
-    private static XYPlot plot(List<Curve> curves, double step, double end, boolean throughput,
-            String axisLabel) {
+    /** Curve continue e regimi tratteggiati del pannello. */
+    private static XYPlot plot(Panel panel, double step, double end) {
         var data = new XYSeriesCollection();
         var references = new XYSeriesCollection();
         var renderer = new XYLineAndShapeRenderer(true, false);
         var regimeRenderer = new XYLineAndShapeRenderer(true, false);
         renderer.setDrawSeriesLineAsPath(true);
         regimeRenderer.setDrawSeriesLineAsPath(true);
-        for (var curve : curves) {
-            if (curve.throughput() != throughput) {
-                continue;
-            }
+        for (var curve : panel.curves()) {
             var series = new XYSeries(curve.label());
             for (int sample = 0; sample < curve.values().length && step * sample <= end + 1e-9; sample++) {
                 series.add(step * sample, curve.values()[sample]);
@@ -156,7 +191,11 @@ public final class TransientCharts extends ChartPanel {
         }
         var time = new NumberAxis("Tempo (unita del modello)");
         time.setRange(0, end > 0 ? end : 1);
-        var plot = new XYPlot(data, time, new NumberAxis(axisLabel), renderer);
+        var values = new NumberAxis(panel.axisLabel());
+        if (!Double.isNaN(panel.upper())) {
+            values.setRange(0, panel.upper());
+        }
+        var plot = new XYPlot(data, time, values, renderer);
         plot.setDataset(1, references);
         plot.setRenderer(1, regimeRenderer);
         plot.setBackgroundPaint(Color.WHITE);
@@ -175,10 +214,18 @@ public final class TransientCharts extends ChartPanel {
     @Override
     protected void drawContent(Graphics2D graphics) {
         if (charts.size() == 1) {
-            drawChart(graphics, charts.get(0), 20, 65, 1250, 625);
+            drawChart(graphics, charts.get(0), 20, TOP, 1250, 625);
         } else {
-            drawChart(graphics, charts.get(0), 20, 65, 1250, 435);
-            drawChart(graphics, charts.get(1), 20, 515, 1250, 435);
+            for (int i = 0; i < charts.size(); i++) {
+                drawChart(graphics, charts.get(i), 20, TOP + PARAMETER_LINE + PANEL_SPACING * i,
+                        FULL_WIDTH, PANEL_HEIGHT);
+            }
+        }
+        if (parameterLine != null) {
+            graphics.setColor(Color.BLACK);
+            graphics.setFont(new Font("SansSerif", Font.PLAIN, 17));
+            int width = graphics.getFontMetrics().stringWidth(parameterLine);
+            graphics.drawString(parameterLine, WIDTH / 2 - width / 2, 80);
         }
         int y = 155;
         graphics.setColor(Color.BLACK);

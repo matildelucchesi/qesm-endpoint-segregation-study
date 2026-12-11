@@ -1,9 +1,11 @@
 package it.qesm.model;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.BiFunction;
 
 import org.oristool.petrinet.Marking;
 import org.oristool.petrinet.PetriNet;
@@ -22,6 +24,18 @@ public class Experiments {
     private boolean throughputRewards;
     // Scenario in corso negli studi di throughput: va nel titolo del grafico transiente.
     private String caseTitle;
+    // Gruppo di scala dello scenario in corso: i grafici dello stesso gruppo hanno gli stessi assi.
+    private String caseGroup;
+    // Transienti degli studi di throughput, pubblicati insieme da publishTransientCharts.
+    private final List<PendingTransient> pendingTransients = new ArrayList<>();
+
+    /**
+     * Transiente in attesa: le scale dipendono da tutti i grafici del suo gruppo, quindi il
+     * grafico si costruisce solo quando il gruppo e' completo.
+     */
+    private record PendingTransient(String group, double rejectionMax, double throughputMax,
+            BiFunction<Double, Double, TransientCharts> chart, String prefix) {
+    }
 
     public Experiments() {
         this.serviceclass1 = new ServiceClass(Constants.ARRIVAL_RATE1, Constants.SERVICE_RATE1);
@@ -194,6 +208,7 @@ public class Experiments {
                         type == ExperimentType.THROUGHPUT_MIX ? "mix" : "caso", scenario.name(), rho,
                         scenario.arrivalRate1(), scenario.arrivalRate2(),
                         scenario.serviceRate1(), scenario.serviceRate2());
+                caseGroup = scaleGroup(scenario);
                 transientAnalysis(type);
                 steadyStateAnalysis();
                 results.add(steadyThroughput(scenario, p.getReplicas()));
@@ -201,6 +216,7 @@ public class Experiments {
         } finally {
             throughputRewards = false;
             caseTitle = null;
+            caseGroup = null;
         }
         var comparison = new ThroughputComparisonChart(results, type, null);
         comparison.printTable();
@@ -336,18 +352,58 @@ public class Experiments {
         }
     }
 
-    /** E1 ed E2 della stessa divisione in un unico grafico del transiente. */
-    private static void segregatedTransient(ThroughputScenario scenario, int r1, int r2,
+    /** E1 ed E2 della stessa divisione in un unico grafico del transiente, pubblicato poi. */
+    private void segregatedTransient(ThroughputScenario scenario, int r1, int r2,
             EndpointSteady e1, EndpointSteady e2) {
         double rho = scenario.rho(r1 + r2);
         String title = String.format(Locale.ROOT,
                 "divisione %d/%d, caso %s (ρ = %.2f), λ1/λ2 = %d/%d, SR1/SR2 = %d/%d",
                 r1, r2, scenario.name(), rho, scenario.arrivalRate1(), scenario.arrivalRate2(),
                 scenario.serviceRate1(), scenario.serviceRate2());
-        var charts = TransientCharts.segregated(e1.transientCurves(), e2.transientCurves(), title);
-        charts.publish(String.format(Locale.ROOT, "transiente-%s-divisione-%d-%d-%s-cap%d",
-                ExperimentType.SEGREGATED_SCENARIOS.fileLabel(), r1, r2, fileSafe(scenario.name()),
-                Constants.MAX_CAPACITY));
+        Analysis a1 = e1.transientCurves();
+        Analysis a2 = e2.transientCurves();
+        var curves = ThroughputCurves.segregated(a1, a2);
+        pendingTransients.add(new PendingTransient(scaleGroup(scenario),
+                curves.rejectionMax(), curves.throughputMax(),
+                (rejection, throughput) -> TransientCharts.segregated(a1, a2, title, rejection, throughput),
+                String.format(Locale.ROOT, "transiente-%s-divisione-%d-%d-%s-cap%d",
+                        ExperimentType.SEGREGATED_SCENARIOS.fileLabel(), r1, r2, fileSafe(scenario.name()),
+                        Constants.MAX_CAPACITY)));
+    }
+
+    /**
+     * Gruppo di scala: i grafici con lo stesso carico totale (stesso rho sulle repliche massime)
+     * hanno gli stessi assi. Cosi' condiviso e divisioni dello stesso scenario si confrontano
+     * direttamente, e il caso Alto ha la scala dei mix, tutti con rho = 5.
+     */
+    private static String scaleGroup(ThroughputScenario scenario) {
+        return String.format(Locale.ROOT, "%.2f", scenario.rho(Constants.MAX_REPLICAS));
+    }
+
+    /**
+     * Pubblica i transienti degli studi di throughput, con assi uguali per i grafici dello
+     * stesso gruppo: il limite e' il valore piu' alto del gruppo piu' il 5%. Va chiamato dopo
+     * tutti gli studi di throughput; le repliche occupate vanno sempre da 0 alle repliche totali.
+     */
+    public void publishTransientCharts() {
+        Map<String, double[]> maxima = new LinkedHashMap<>();
+        for (var pending : pendingTransients) {
+            double[] max = maxima.computeIfAbsent(pending.group(), key -> new double[2]);
+            max[0] = Math.max(max[0], pending.rejectionMax());
+            max[1] = Math.max(max[1], pending.throughputMax());
+        }
+        maxima.forEach((group, max) -> System.out.printf(Locale.ROOT,
+                "[GRAFICO] Scala per rho = %s: rifiuto 0-%.2f, throughput 0-%.2f%n",
+                group, upper(max[0]), upper(max[1])));
+        for (var pending : pendingTransients) {
+            double[] max = maxima.get(pending.group());
+            pending.chart().apply(upper(max[0]), upper(max[1])).publish(pending.prefix());
+        }
+        pendingTransients.clear();
+    }
+
+    private static double upper(double max) {
+        return max > 0 ? max * 1.05 : 1;
     }
 
     private static String fileSafe(String text) {
@@ -394,8 +450,19 @@ public class Experiments {
 
     public void transientAnalysis(ExperimentType experimentType) {
         // Le reward istantanee descrivono l'evoluzione nel tempo.
-        var charts = new TransientCharts(getAnalysis(), experimentType, caseTitle);
-        saveTransientChart(charts, experimentType);
+        Analysis current = getAnalysis();
+        String prefix = transientPrefix(experimentType);
+        if (caseTitle == null) {
+            new TransientCharts(current, experimentType).publish(prefix);
+            return;
+        }
+        // Studio di throughput: il grafico aspetta le scale del suo gruppo.
+        String title = caseTitle;
+        var curves = ThroughputCurves.shared(current);
+        pendingTransients.add(new PendingTransient(caseGroup, curves.rejectionMax(), curves.throughputMax(),
+                (rejection, throughput) -> TransientCharts.shared(current, experimentType, title,
+                        rejection, throughput),
+                prefix));
     }
 
     private boolean isSharedEndpoint() {
@@ -413,7 +480,7 @@ public class Experiments {
         return Reward.of(endpointType, throughputRewards);
     }
 
-    private void saveTransientChart(TransientCharts charts, ExperimentType experimentType) {
+    private String transientPrefix(ExperimentType experimentType) {
         String prefix = String.format("transiente-%s-%s-cap%d-rep%d-arr%d-%d-srv%d-%d",
                     experimentType.fileLabel(),
                     isSharedEndpoint() ? "condiviso" : "endpoint" + singleEndpointNumber(),
@@ -424,7 +491,7 @@ public class Experiments {
             prefix += String.format("-arr2-%d-srv2-%d",
                     marking.getTokens("ArrivalRate2"), marking.getTokens("ServiceRate2"));
         }
-        charts.publish(prefix);
+        return prefix;
     }
 
     public void steadyStateAnalysis() {

@@ -1,0 +1,60 @@
+% Analisi di sensibilita' preliminare (versione riassunta).
+% Valori a regime ricalcolati dal codice: Reward.of(..., false), Analysis.of(...).
+% Richiede \usepackage{booktabs} nel preambolo.
+
+\subsection{Analisi di sensibilità preliminare}
+\label{sec:sensibilita}
+Prima del confronto tra le due modellazioni è stata condotta un'analisi di sensibilità preliminare, con lo scopo di validare i modelli e di osservare l'effetto dei singoli parametri. Su tre configurazioni (Endpoint 1 isolato, Endpoint 2 isolato e pool condiviso) viene fatto variare un parametro alla volta, mantenendo gli altri ai valori di riferimento: $\lambda_1 = 1$, $\mu_1 = 0.25$, $\lambda_2 = 4$, $\mu_2 = 0.50$, $R = 4$ repliche e capacità $C = 5$. Le Tabelle~\ref{tab:sens-repliche} e~\ref{tab:sens-capacita} riportano i valori a regime del tasso di rifiuto, in richieste per unità di tempo, e del numero medio di repliche inattive.
+
+\paragraph{Numero di repliche.}
+Negli endpoint isolati la capacità di servizio è $R\mu_i$: finché il carico la supera, il tasso di rifiuto vale circa $\lambda_i - R\mu_i$ e ogni replica aggiunta lo riduce di $\mu_i$ (Tabella~\ref{tab:sens-repliche}). L'Endpoint 2 resta in sovraccarico in tutte le configurazioni, con rifiuto da 3.50 a 2.00 e nessuna replica inattiva. L'Endpoint 1 con 4 repliche è invece al limite della saturazione ($R\mu_1 = \lambda_1 = 1$): il rifiuto scende a 0.05 e restano in media 0.21 repliche inattive.
+
+Nel pool condiviso ogni replica riduce il rifiuto di circa 0.42, un valore compreso tra $\mu_1$ e $\mu_2$. Con tutte le repliche occupate, le richieste accettate seguono la composizione degli arrivi, $p_i = \lambda_i/(\lambda_1 + \lambda_2)$, perché quando il pool è esaurito vengono rifiutate le richieste di entrambi gli endpoint. Ogni replica lavora quindi a un tasso effettivo pari alla media armonica dei tassi di servizio, pesata con la composizione degli arrivi:
+\[
+    \mu_{\mathrm{eff}} = \left( \frac{p_1}{\mu_1} + \frac{p_2}{\mu_2} \right)^{-1}
+    = \left( \frac{0.2}{0.25} + \frac{0.8}{0.50} \right)^{-1} \approx 0.42 .
+\]
+Le richieste lente dell'Endpoint 1 occupano le repliche più a lungo e abbassano la capacità complessiva del pool rispetto a quella che avrebbe servendo solo l'Endpoint 2.
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{c cc cc cc}
+        \toprule
+        & \multicolumn{2}{c}{Endpoint 1} & \multicolumn{2}{c}{Endpoint 2} & \multicolumn{2}{c}{Pool condiviso} \\
+        \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+        $R$ & Rifiuto & Inattive & Rifiuto & Inattive & Rifiuto & Inattive \\
+        \midrule
+        1 & 0.75 & 0.00 & 3.50 & 0.00 & 4.58 & 0.00 \\
+        2 & 0.50 & 0.00 & 3.00 & 0.00 & 4.17 & 0.00 \\
+        3 & 0.25 & 0.01 & 2.50 & 0.00 & 3.75 & 0.00 \\
+        4 & 0.05 & 0.21 & 2.00 & 0.00 & 3.33 & 0.00 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Effetto del numero di repliche $R$ (capacità $C = 5$): tasso di rifiuto a regime e numero medio di repliche inattive.}
+    \label{tab:sens-repliche}
+\end{table}
+
+\paragraph{Capacità per replica.}
+La capacità non cambia il numero di repliche, e quindi la capacità di servizio: aumenta solo i posti disponibili nel pool, che fanno da buffer per le fluttuazioni degli arrivi (Tabella~\ref{tab:sens-capacita}). Il buffer conta vicino alla saturazione: per l'Endpoint 1 il rifiuto scende da 0.31 a 0.05 e le repliche inattive da 1.24 a 0.21. Per l'Endpoint 2 e per il pool condiviso, entrambi in sovraccarico, il regime non cambia già da $C = 3$ (rifiuto 2.00 e 3.33). Un buffer più grande allunga solo il transitorio, cioè il tempo necessario a esaurire il pool. Per questo negli studi principali la capacità è fissata a $C = 5$.
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{c cc cc cc}
+        \toprule
+        & \multicolumn{2}{c}{Endpoint 1} & \multicolumn{2}{c}{Endpoint 2} & \multicolumn{2}{c}{Pool condiviso} \\
+        \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+        $C$ & Rifiuto & Inattive & Rifiuto & Inattive & Rifiuto & Inattive \\
+        \midrule
+        1 & 0.31 & 1.24 & 2.30 & 0.60 & 3.49 & 0.38 \\
+        2 & 0.14 & 0.55 & 2.02 & 0.03 & 3.34 & 0.00 \\
+        3 & 0.09 & 0.36 & 2.00 & 0.00 & 3.33 & 0.00 \\
+        4 & 0.07 & 0.26 & 2.00 & 0.00 & 3.33 & 0.00 \\
+        5 & 0.05 & 0.21 & 2.00 & 0.00 & 3.33 & 0.00 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Effetto della capacità per replica $C$ ($R = 4$ repliche): tasso di rifiuto a regime e numero medio di repliche inattive.}
+    \label{tab:sens-capacita}
+\end{table}
+
+\paragraph{Tasso di arrivo e tasso di servizio.}
+Le due analisi confermano la stessa regola: sotto la saturazione il rifiuto è quasi nullo, oltre la saturazione cresce come $\lambda - R\mu_{\mathrm{eff}}$, dove $\mu_{\mathrm{eff}} = \mu_i$ per un endpoint isolato. Per l'Endpoint 1, con $\lambda_1 = 1, 2, 3, 4$, il rifiuto vale 0.05, 1.00, 2.00 e 3.00. Nel pool condiviso, con $\lambda_1 = k$ e $\lambda_2 = 2k$ per $k = 1, \dots, 4$, la capacità resta $R\mu_{\mathrm{eff}} = 1.5$ e il rifiuto cresce di 3 a ogni passo: 1.50, 4.50, 7.50 e 10.50. Variare il tasso di servizio ha l'effetto speculare, perché conta il rapporto $\lambda/\mu$. Con $SR_1$ da 15 a 50 il rifiuto dell'Endpoint 1 scende da 0.40 a valori trascurabili già da $SR_1 = 30$, mentre le repliche inattive salgono fino a 2.00. L'Endpoint 2 resta in sovraccarico e il rifiuto cala di $R \cdot 0.05 = 0.20$ a ogni passo, da 3.40 a 2.00. Nel pool condiviso, con $SR_2 = 2\,SR_1$, il rifiuto scende da 4.00 a 1.67.

@@ -1,0 +1,1212 @@
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage[italian]{babel}
+\usepackage{titling}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{pifont}
+\usepackage[margin=3cm]{geometry}
+\usepackage{float}
+\usepackage{placeins}
+
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{1,1, 1}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    language=Java,
+    morekeywords={var,record},
+    keywordstyle=\color{blue}\bfseries,
+    columns=flexible,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    postbreak=\mbox{\textcolor{red}{$\hookrightarrow$}\space}
+}
+
+\lstset{style=mystyle}
+
+
+\pagenumbering{arabic}
+
+\title{Segregazione degli endpoint e condivisione delle risorse: analisi del trade-off mediante reti di Petri stocastiche\\A.A. 2026/2027}
+
+\author{Matilde Lucchesi\\Valentina Leli\vspace{2cm}}
+\date{}
+
+\postdate{\par\includegraphics[scale=0.1]{unifi.png}\vspace{1cm} \\ \textbf{UNIVERSITÀ DEGLI STUDI DI FIRENZE\\Facoltà di Ingegneria\\Corso di Laurea Magistrale in Ingegneria Informatica} \\\end{center}}
+
+\begin{document}
+
+\maketitle
+
+\newpage
+\renewcommand{\contentsname}{Indice}
+\tableofcontents
+\newpage
+ \section{Introduzione al problema}
+Nei sistemi a microservizi, uno stesso servizio può esporre più endpoint, ciascuno associato ad una specifica funzionalità e caratterizzato da una propria frequenza di arrivo delle richieste e da tempi di elaborazione differenti. Questa eterogeneità rende l'analisi delle prestazioni più complessa: il comportamento di un endpoint dipende sia dal carico che riceve direttamente, sia dal carico generato dagli altri endpoint e dalle interazioni che derivano dall'organizzazione del servizio e delle sue dipendenze, come il database.
+
+Il problema affrontato in questo progetto riguarda il modo in cui distribuire tali funzionalità: mantenere più endpoint all'interno dello stesso microservizio oppure segregarli in microservizi distinti.
+
+La separazione può consentire una gestione più indipendente delle risorse e del carico, ma i suoi effetti dipendono anche dalla configurazione del sistema; in particolare, endpoint segregati possono continuare ad accedere ad un unico database, oppure utilizzare ciascuno una replica dedicata dello stesso database. La segregazione non costituisce una soluzione necessariamente preferibile in ogni scenario, ma una scelta di cui valutare benefici e costi in relazione alle caratteristiche del carico e alla configurazione del sistema.
+
+Il presente progetto si propone quindi di analizzare il compromesso tra condivisione e segregazione degli endpoint, studiando come le caratteristiche del carico e l'organizzazione delle risorse influenzano le prestazioni del sistema, partendo dallo studio dell'endpoint singolo, fino allo studio di endpoint segregati con accesso ad un database comune o istanze dedicate dello stesso database.
+
+L'obiettivo complessivo è individuare le condizioni in cui la segregazione offra vantaggi prestazionali e quelle in cui risulti conveniente mantenere gli endpoint all'interno dello stesso microservizio.
+ \subsection{Domande di ricerca}
+\label{sec:rq}
+Lo studio intende rispondere alle seguenti domande di ricerca:
+\begin{description}
+    \item[RQ1:] dati due endpoint, in quali condizioni di eterogeneità del carico offerto e dei requisiti di qualità conviene allocarli su un pool di risorse comune e in quali conviene segregarli su risorse separate?
+    \item[RQ2:] come cambia questo \textit{trade-off} al crescere della dimensione del pool di risorse condivise?
+    \item[RQ3:] come cambia questo \textit{trade-off} al variare del coefficiente di variazione del processo di arrivo?
+\end{description}
+
+\section{Fondamenti di teoria}
+ \subsection{Microservizi, Endpoint e Resource Provisioning}
+I microservizi costituiscono uno stile architetturale in cui un'applicazione è strutturata come un insieme di piccoli servizi indipendenti e disaccoppiati, ciascuno incaricato di uno specifico ambito funzionale e comunicante con gli altri tramite rete (spesso mediante API REST su HTTP). Il pattern \textit{one container per microservice} rappresenta la modalità di deployment più diffusa: ogni microservizio viene impacchettato ed eseguito all'interno di un proprio container isolato (ad esempio un container Docker), beneficiando della separazione delle dipendenze e della semplicità di distribuzione.
+
+All'interno di un microservizio, gli endpoint sono le singole interfacce di accesso esposte per invocare operazioni specifiche (ad esempio \texttt{GET /products} oppure \texttt{POST /checkout}). Poiché un singolo microservizio espone spesso più endpoint con caratteristiche differenti in termini di \textit{workload} (richieste leggere e veloci rispetto a operazioni onerose a livello computazionale o di I/O) e di requisiti di Qualità del Servizio (QoS, come la disponibilità e il massimo \textit{rejection rate} tollerato), si pone il problema del resource provisioning (allocazione delle risorse). Il \textit{resource provisioning} consiste nello stabilire quante risorse di calcolo (come CPU, memoria o \textit{thread} in un \textit{pool}, fissando quindi il \textit{max parallelism}) assegnare ai servizi, con l'obiettivo di contenere le risorse inutilizzate mantenendo il tasso di rifiuto delle richieste (\textit{rejection rate}) entro un limite massimo tollerato.
+
+\subsection{Gestione degli Endpoint e Strategie di Allocazione delle Risorse}
+\label{sec:strategie}
+All'interno di uno stesso microservizio possono coesistere endpoint "leggeri" ma critici (con bassi tempi di servizio e minima tolleranza al rifiuto delle richieste) ed endpoint "pesanti" (caratterizzati da elevati tassi di arrivo, elaborazioni onerose e maggiore tolleranza al rifiuto). 
+
+Per affrontare il problema del \textit{resource provisioning} si contrappongono due strategie architetturali principali, che si distinguono soprattutto per l'esposizione all'interferenza tra endpoint (\textit{noisy neighbor}):
+\begin{itemize}
+    \item \textbf{Risorse Condivise (\textit{No-segregation}):} tutti gli endpoint accedono a un unico pool centrale di risorse computazionali. Questa configurazione bilancia la variabilità transitoria del traffico e migliora l'utilizzo complessivo delle risorse e il \textit{goodput}, ma espone gli endpoint critici al rischio di saturazione causato dal traffico intenso degli endpoint più onerosi, incrementandone il \textit{rejection rate} (effetto \textit{noisy neighbor}).
+    \item \textbf{Segregazione dei Container (\textit{Segregation}):} ciascun endpoint viene isolato in un container dedicato dotato di un sottoinsieme esclusivo di risorse. Tale approccio garantisce l'isolamento delle prestazioni, prevenendo l'effetto \textit{noisy neighbor}, e consente uno scaling mirato (specialmente tramite ripartizioni asimmetriche calibrate sull'intensità di traffico $\lambda_i/\mu_i$ di ciascun endpoint), introducendo tuttavia un overhead prestazionale dovuto alla gestione della persistenza dei dati, sia in caso di accesso concorrente a un database condiviso sia in presenza di ritardi di sincronizzazione in architetture \textit{Master-Replica}.
+\end{itemize}
+
+\subsection{Processo di Arrivo di Poisson e Variabili Esponenziali}
+\label{sec:poisson}
+Per modellare in modo stocastico l'arrivo delle richieste e i tempi di elaborazione si ricorre ai processi di Poisson e alle distribuzioni esponenziali:
+\begin{itemize}
+    \item \textbf{Processo di arrivo di Poisson (\textit{Poisson arrival process}):} modella l'arrivo casuale delle richieste con un tasso medio $\lambda$, cioè il numero medio di richieste per unità di tempo. I tempi di interarrivo, ossia gli intervalli tra un arrivo e il successivo, sono variabili casuali indipendenti con distribuzione esponenziale di media $1/\lambda$.
+    \item \textbf{Variabili casuali esponenziali (\textit{Exponential random variable}):} oltre ai tempi di interarrivo, la distribuzione esponenziale descrive i tempi di servizio (\textit{job size}). Il tasso di servizio $\mu$ indica quante richieste una risorsa completa in media per unità di tempo, e il tempo medio di servizio vale $1/\mu$. La distribuzione esponenziale è l'unica distribuzione continua priva di memoria (\textit{memoryless}): la probabilità che un evento avvenga nel prossimo intervallo non dipende da quanto tempo è già trascorso. Per questo il sistema può essere descritto senza tracciare da quanto tempo una richiesta è in servizio o da quanto è avvenuto l'ultimo arrivo.
+\end{itemize}
+
+\subsection{Generalized Stochastic Petri Nets}
+Le \textit{Generalized Stochastic Petri Nets} (GSPN) sono un formalismo matematico e grafico esteso dalle tradizionali Reti di Petri, utilizzato per modellare, analizzare e valutare le prestazioni di sistemi concorrenti e distribuiti.
+
+Infatti, permettono di combinare all'interno dello stesso modello 
+comportamenti dei sistemi reali:
+
+\begin{itemize}
+    \item alcune azioni richiedono un tempo reale non nullo, 
+    caratterizzato da variabilità aleatoria;
+    \item altre azioni rappresentano decisioni logiche o instradamenti 
+    istantanei, che avvengono a tempo nullo.
+\end{itemize}
+
+Formalmente, una GSPN è definita come la tupla:
+
+\[
+\langle P, T, A^{-}, A^{+}, A^{\bullet}, M_0, W \rangle
+\]
+
+dove:
+\begin{itemize}
+    \item \textbf{Posti ($P$) e marcatura iniziale ($M_0$):} i posti rappresentano le condizioni di stato del sistema e contengono un numero intero non negativo di \textit{token}. Una marcatura $m$ assegna a ogni posto il numero di token che contiene e descrive lo stato della rete; $M_0$ è la marcatura iniziale.
+
+    \item \textbf{Transizioni (T):}
+    rappresentano gli eventi del sistema e sono suddivise in due 
+    insiemi disgiunti:
+    \[
+        T = T^{\text{EXP}} \cup T^{\text{IMM}},
+        \qquad
+        T^{\text{EXP}} \cap T^{\text{IMM}} = \emptyset
+    \]
+    \begin{itemize}
+        \item \textbf{Transizioni esponenziali ($T^{\text{EXP}}$):} Modellano eventi temporizzati, aventi una durata distribuita secondo una variabile casuale esponenziale. Nelle figure di questa relazione, realizzate con Oris, sono indicate da rettangoli vuoti.
+
+        \item \textbf{Transizioni immediate ($T^{\text{IMM}}$):} Modellano azioni logiche istantanee, caratterizzate da un tempo di esecuzione nullo. Hanno priorità sulle transizioni esponenziali: se in una marcatura è abilitata una transizione immediata, questa scatta prima di qualsiasi transizione temporizzata. Nelle figure sono indicate da barre piene.
+    \end{itemize}
+
+    \item \textbf{Archi ($A^{-}$, $A^{+}$, $A^{\bullet}$):} gli archi di ingresso $A^{-}$ indicano i token che una transizione preleva dai posti in ingresso quando scatta, gli archi di uscita $A^{+}$ i token che deposita nei posti in uscita. Gli archi inibitori $A^{\bullet}$ disabilitano una transizione quando il posto collegato contiene almeno un certo numero di token, di norma uno. Nelle reti di questo progetto servono a far scattare il rifiuto di una richiesta solo quando il pool è vuoto.
+
+    \item \textbf{Funzione di tasso/peso ($W$):} associa a ciascuna transizione abilitata un valore numerico dipendente dalla marcatura corrente $m$:
+    \begin{itemize}
+        \item per $t \in T^{\text{EXP}}$, $W(t,m)$ rappresenta il \textbf{tasso} della distribuzione esponenziale;
+        \item per $t \in T^{\text{IMM}}$, $W(t,m)$ rappresenta un \textbf{peso probabilistico} $w$ adimensionale.
+    \end{itemize}
+\end{itemize}
+
+Grazie all'assenza di memoria della distribuzione esponenziale (Sezione~\ref{sec:poisson}), l'evoluzione di una GSPN è descritta da processi markoviani. Una GSPN individua due processi stocastici di marcatura:
+\begin{enumerate}
+    \item \textbf{Catena di Markov a Tempo Continuo (CTMC):}
+    \begin{itemize}
+        \item Rappresenta il processo di marcatura a tempo continuo:
+        \[
+            M = \{M(t), \; t \geq 0\}.
+        \]
+
+        \item Essendo continua a destra, elimina tutti gli stati 
+        evanescenti, mantenendo unicamente gli stati tangibili.
+
+        \item Consente di calcolare le probabilità transitorie e 
+        a regime stazionario, oltre alle metriche di prestazione 
+        (throughput, ritardi medi e utilizzazione), tramite 
+        l'analisi del generatore infinitesimale Q.
+    \end{itemize}
+
+    \item \textbf{Catena di Markov a Tempo Discreto (DTMC):}
+    \begin{itemize}
+        \item Rappresenta la sequenza di marcature attraversate 
+        a ogni singolo scatto:
+        \[
+            M_d = \{M(n), \; n \in \mathbb{N}\}.
+        \]
+
+        \item Mantiene visibili sia gli stati tangibili sia 
+        gli stati evanescenti, ma perde l'informazione relativa 
+        alla durata continua di permanenza negli stati.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Analisi Transitoria, Analisi a Regime e Reward}
+Sulla Catena di Markov a Tempo Continuo (CTMC) associata alla GSPN (in cui ogni combinazione ammissibile di token nei posti definisce uno stato e le transizioni determinano i passaggi tra stati con frequenza stocastica) si conducono due tipologie principali di analisi prestazionale:
+\begin{itemize}
+    \item \textbf{Analisi transitoria (\textit{Transient analysis}):} valuta l'evoluzione del sistema nel tempo $t$ a partire dalla marcatura iniziale $M_0$ (ad esempio per osservare come varia il numero medio di repliche libere nei primi istanti di attività o come cresce il tasso medio di rifiuto fino al raggiungimento dell'equilibrio).
+    \item \textbf{Analisi a regime stazionario (\textit{Steady-state analysis}):} descrive il comportamento asintotico del sistema nel lungo termine ($t \to \infty$), quando il processo ha raggiunto l'equilibrio statistico ed è possibile determinare valori medi a regime indipendenti dal tempo iniziale, come la probabilità o il tasso medio di richieste rifiutate.
+\end{itemize}
+
+Le grandezze di interesse vengono espresse tramite \textbf{reward} (funzioni di guadagno/premio), ossia espressioni logico-matematiche definite sullo stato della rete. Data una reward $r(m)$, l'analisi transitoria ne calcola il valore atteso $E[r(M(t))]$ in ogni istante $t$, quella a regime il limite di questo valore per $t \to \infty$. Nei modelli considerati, le metriche principali si ricavano tramite:
+\begin{itemize}
+    \item espressioni sul numero di token nei posti, ad esempio la differenza tra \texttt{Replicas} e \texttt{AtService}$_i$, che misura il numero medio di repliche inattive;
+    \item espressioni condizionali del tipo \texttt{If(Pool == 0, ArrivalRate}$_i$\texttt{, 0)}, che catturano il tasso di rifiuto (\textit{rejection rate}) dell'endpoint $i$-esimo quando il pool di risorse è esaurito (\texttt{Pool == 0}) e le richieste in arrivo non possono essere accettate.
+\end{itemize}
+
+
+
+ \section{Progettazione ed implementazione}
+ 
+\subsection{Scelte implementative}
+Il progetto è stato implementato in Java 24, utilizzando l'IDE IntelliJ IDEA e l'editor Visual Studio Code. La compilazione e la gestione delle dipendenze sono affidate a Maven. Come strumento di versionamento del codice è stato utilizzato Git, con il repository ospitato su GitHub.
+\subsection{Librerie utilizzate}
+Le librerie utilizzate sono le seguenti.
+\begin{itemize}
+    \item \textbf{Sirio} (versione 2.0.5): libreria open-source per Java, sviluppata nell'ambito del progetto ORIS, per modellare e analizzare reti di Petri temporizzate e stocastiche, tra cui le GSPN. Nel progetto è usata per costruire le reti dei due assetti (classi \texttt{PetriNet} e \texttt{Marking}) e per risolverle. L'analisi transitoria è svolta con \texttt{GSPNTransient}, quella a regime con \texttt{RegSteadyState}. Le reward vengono poi valutate sulle soluzioni ottenute, sia nel tempo sia a regime.
+    \item \textbf{Swing e Java2D}: librerie grafiche della piattaforma Java. Nel progetto i grafici sono disegnati direttamente con Java2D, senza librerie di grafici esterne, e mostrati in finestre Swing. Vengono inoltre salvati come immagini PNG tramite \texttt{ImageIO}.
+\end{itemize}
+
+\subsection{Modelli GSPN utilizzati}
+\label{sec:modelli-gspn}
+Le due strategie architetturali descritte nella Sezione~\ref{sec:strategie} sono modellate con due GSPN, realizzate con l'editor di Oris e costruite nel codice tramite la libreria Sirio. Le reti hanno la stessa struttura di base. Una richiesta arriva all'endpoint; se c'è posto viene accettata, altrimenti viene rifiutata. Una volta accettata viene servita da una replica e, al termine del servizio, libera il posto che occupava.
+
+Entrambe le reti contengono alcuni \emph{posti-parametro}, privi di archi, la cui marcatura non cambia durante l'evoluzione della rete. Il loro contenuto viene usato nelle espressioni dei tassi e delle reward:
+\begin{itemize}
+    \item \texttt{ArrivalRate}$_i$: tasso di arrivo $\lambda_i$ delle richieste all'endpoint $i$;
+    \item \texttt{ServiceRate}$_i$: tasso di servizio espresso in centesimi, da cui $\mu_i = \texttt{ServiceRate}_i/100$. I token sono interi, quindi un tasso come $0.25$ viene rappresentato con 25 token;
+    \item \texttt{Replicas}: numero di repliche, cioè il massimo numero di richieste servite in parallelo;
+    \item \texttt{Capacity}: numero di richieste che ciascuna replica può accogliere.
+\end{itemize}
+
+\subsubsection{Endpoint con risorse dedicate}
+\label{sec:rete-segregata}
+La Figura~\ref{fig:gspn-segregato} mostra la rete di un endpoint con risorse dedicate, usata per l'assetto segregato. La rete è disegnata per l'endpoint 1; quella dell'endpoint 2 è identica, con indice 2 nei nomi di posti e transizioni.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{grafici/img/1EndpointOnSegregatedResourcePool.png}
+    \caption{GSPN di un endpoint con risorse dedicate (assetto segregato), mostrata per l'endpoint 1 con la configurazione di riferimento: 4 repliche, capacità 5, $\lambda_1 = 1$, $\mu_1 = 0.25$. Negli esperimenti la marcatura iniziale viene reimpostata per ogni configurazione.}
+    \label{fig:gspn-segregato}
+\end{figure}
+
+Il posto \texttt{Pool} contiene i posti liberi dell'endpoint: all'inizio vale $\texttt{Replicas} \times \texttt{Capacity}$. Questo valore viene impostato dalla transizione immediata \texttt{t0} (contrassegnata con \texttt{u} nella figura). Abilitata dal token in \texttt{AtStart} e con priorità maggiore delle altre, \texttt{t0} scatta una sola volta all'istante iniziale e imposta \texttt{Pool} = \texttt{Replicas}$\cdot$\texttt{Capacity}. In questo modo il pool resta coerente con i parametri di ogni esperimento.
+
+Il ciclo di vita di una richiesta è il seguente:
+\begin{enumerate}
+    \item \textbf{Arrivo.} La transizione esponenziale \texttt{arrival1}, con tasso \texttt{ArrivalRate1}, genera una nuova richiesta e la deposita in \texttt{RequestPending1}.
+    \item \textbf{Accettazione o rifiuto.} La richiesta viene gestita subito da una delle due transizioni immediate, quindi \texttt{RequestPending1} è un posto evanescente:
+    \begin{itemize}
+        \item se \texttt{Pool} contiene almeno un token, scatta \texttt{accept1}: la richiesta occupa un posto (un token viene tolto da \texttt{Pool}) e passa in \texttt{AtService1};
+        \item se \texttt{Pool} è vuoto, l'arco inibitore da \texttt{Pool} abilita \texttt{reject1} e la richiesta viene scartata.
+    \end{itemize}
+    \item \textbf{Servizio.} \texttt{AtService1} conta le richieste accettate, in servizio o in attesa di una replica libera. La transizione esponenziale \texttt{service1} ha tasso
+    \[
+        \min(\texttt{Replicas}, \texttt{AtService1}) \cdot \frac{\texttt{ServiceRate1}}{100},
+    \]
+    cioè le richieste vengono servite in parallelo fino al numero di repliche disponibili, ciascuna con tasso $\mu_1$. Al completamento il token torna in \texttt{Pool} e il posto si libera.
+\end{enumerate}
+
+Nell'assetto segregato si costruiscono due reti indipendenti di questo tipo, una per endpoint. Ognuna ha le proprie repliche $r_i$ e il proprio pool, di dimensione $r_i \times \texttt{Capacity}$. Il carico di un endpoint non può quindi occupare le risorse dell'altro.
+
+\subsubsection{Endpoint eterogenei su pool condiviso}
+\label{sec:rete-condivisa}
+La Figura~\ref{fig:gspn-condiviso} mostra la rete dell'assetto con risorse condivise. I due endpoint hanno ciascuno il proprio ramo (\texttt{arrival}$_i$, \texttt{RequestPending}$_i$, \texttt{accept}$_i$, \texttt{reject}$_i$, \texttt{AtService}$_i$, \texttt{service}$_i$), identico a quello della rete precedente, ma attingono allo stesso posto \texttt{Pool} e alle stesse repliche.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{grafici/img/2HeterogeneusEndpointsOnSharedResourcePool.png}
+    \caption{GSPN di due endpoint eterogenei su un pool di risorse condiviso, con la configurazione di riferimento: 4 repliche, capacità 5, $\lambda_1 = 1$, $\mu_1 = 0.25$, $\lambda_2 = 4$, $\mu_2 = 0.50$.}
+    \label{fig:gspn-condiviso}
+\end{figure}
+
+Le differenze rispetto alla rete con risorse dedicate sono due.
+
+\paragraph{Pool condiviso.} Le transizioni \texttt{accept1} e \texttt{accept2} consumano token dallo stesso \texttt{Pool}, e entrambe le transizioni \texttt{reject}$_i$ sono inibite dallo stesso posto. Quando il pool si esaurisce vengono rifiutate le richieste di \emph{entrambi} gli endpoint. Un endpoint con carico elevato può quindi saturare il pool e causare rifiuti anche sull'altro: è l'effetto \emph{noisy neighbor} descritto nella Sezione~\ref{sec:strategie}.
+
+\paragraph{Ripartizione delle repliche.} Le repliche sono condivise tra le richieste dei due endpoint. Le repliche occupate in totale sono $\min(\texttt{Replicas}, \texttt{AtService1} + \texttt{AtService2})$ e vengono ripartite in proporzione alle richieste accettate di ciascun endpoint. Il tasso della transizione \texttt{service}$_i$ è quindi
+\[
+    \min(\texttt{Replicas}, \texttt{AtService1} + \texttt{AtService2}) \cdot \frac{\texttt{AtService}_i}{\texttt{AtService1} + \texttt{AtService2}} \cdot \frac{\texttt{ServiceRate}_i}{100}.
+\]
+L'espressione è sempre definita: \texttt{service}$_i$ è abilitata solo se $\texttt{AtService}_i \geq 1$, quindi il denominatore è positivo. Se le richieste accettate sono meno delle repliche, ciascuna ha una replica a disposizione. Altrimenti le repliche si dividono tra i due endpoint secondo il numero di richieste che ciascuno ha nel sistema, e ogni porzione lavora al tasso di servizio del proprio endpoint.
+
+\subsection{Struttura delle classi}
+La Figura~\ref{fig:uml} mostra il diagramma UML delle classi principali del progetto. Le classi sono divise in tre blocchi, nell'ordine in cui vengono usate durante uno studio: i parametri, il modello (reti di Petri e reward) e gli esperimenti con i loro risultati. Classi di supporto, metodi di accesso e classi per i grafici sono omessi perché non servono a capire il modello.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{grafici/img/uml-relazione.png}
+    \caption{Diagramma UML delle classi principali, divise in parametri, modello (reti di Petri e reward) ed esperimenti con i risultati.}
+    \label{fig:uml}
+\end{figure}
+\paragraph{Parametri.}
+\texttt{ServiceClass} descrive il traffico di un endpoint: il tasso di arrivo $\lambda$ e il tasso di servizio $SR$, espresso in centesimi (Sezione~\ref{sec:modelli-gspn}). \texttt{Platform} descrive le risorse dell'infrastruttura: il numero di repliche e la capacità di ciascuna replica. \texttt{ThroughputScenario} raccoglie i tassi di arrivo e di servizio dei due endpoint in un singolo caso di studio. I casi predefiniti sono di due tipi: quelli che variano il carico complessivo (\texttt{LOAD\_CASES}) e quelli che variano il mix tra i due endpoint (\texttt{MIX\_CASES}). Il metodo \texttt{rho} calcola il carico offerto per replica $\rho$, definito nella Sezione~\ref{sec:setup}.
+
+\paragraph{Modello.}
+I due assetti architetturali sono implementati come reti di Petri stocastiche, ciascuna costruita da un metodo statico \texttt{build}. \texttt{Endpointcondivisi} modella i due endpoint E1 ed E2 che condividono lo stesso pool di repliche. \texttt{EndpointSegregato} modella un singolo endpoint con un proprio insieme di repliche: l'assetto segregato si ottiene costruendo due reti indipendenti, una per E1 e una per E2. Entrambe ricevono le \texttt{ServiceClass} e la \texttt{Platform} come parametri e le usano per impostare la marcatura iniziale. \texttt{Reward} restituisce le espressioni delle reward da valutare sulla rete, ciascuna associata a una costante di \texttt{RewardKind} che identifica la metrica misurata (Sezione~\ref{sec:metodologia}).
+
+\paragraph{Esperimenti e risultati.}
+\texttt{Experiments} coordina gli studi. Contiene due \texttt{ServiceClass} (composizione con molteplicità 2), crea le \texttt{Platform} e, per ogni scenario, copia nelle \texttt{ServiceClass} i tassi letti dal \texttt{ThroughputScenario}. Poi costruisce la rete dell'assetto scelto e seleziona le reward tramite \texttt{Reward}. L'analisi della rete corrente è affidata ad \texttt{Analysis}: il metodo statico \texttt{of} risolve la rete con Sirio sia nel transitorio sia a regime (Sezione~\ref{sec:metodologia}). Il risultato, il campo \texttt{curves}, contiene per ogni \texttt{RewardKind} l'andamento nel tempo e il valore a regime. Con i valori a regime \texttt{Experiments} crea un \texttt{ThroughputResult} per ogni configurazione. Questo record conserva:
+\begin{itemize}
+    \item lo scenario di riferimento e il numero di repliche;
+    \item la probabilità di rifiuto;
+    \item il throughput, le repliche occupate di ciascun endpoint e le repliche inattive.
+\end{itemize}
+I \texttt{ThroughputResult} sono la base del confronto tra pool condiviso ed endpoint segregati.
+
+\paragraph{Notazione.}
+Le linee continue con freccia indicano associazioni navigabili, cioè una classe che contiene un riferimento all'altra in un campo. Il rombo pieno indica una composizione. Le linee tratteggiate indicano dipendenze: una classe usa o crea l'altra senza conservarne un riferimento.
+
+ 
+\subsection{Setup Sperimentale}
+\label{sec:setup}
+L'obiettivo dello studio è analizzare il \textit{trade-off} tra endpoint condivisi ed endpoint segregati all'interno dello stesso microservizio. A questo scopo vengono confrontate due modellazioni: un \textit{pool} condiviso, in cui entrambi gli endpoint competono per gli stessi token (Sezione~\ref{sec:rete-condivisa}), e un assetto segregato, in cui ciascun endpoint dispone di repliche proprie (Sezione~\ref{sec:rete-segregata}). Gli esperimenti sono progettati per rispondere alla domanda di ricerca RQ1 (Sezione~\ref{sec:rq}).
+% TODO database: confronto con e senza accesso a un database.
+% - assetto condiviso: unico database condiviso tra i due endpoint;
+% - assetto segregato: un database per endpoint, l'uno replica dell'altro,
+%   sincronizzati tramite scambio di messaggi.
+
+La piattaforma è fissata ai valori di riferimento definiti in \texttt{Constants}: $R = \texttt{MAX\_REPLICAS} = 4$ repliche di capacità $C = \texttt{MAX\_CAPACITY} = 5$, per un pool di $R \cdot C = 20$ token. Il tasso di servizio per replica è $\mu_i = SR_i/100$ (Sezione~\ref{sec:modelli-gspn}). Il carico offerto per replica è
+\[
+\rho = \frac{\lambda_1/\mu_1 + \lambda_2/\mu_2}{R}.
+\]
+
+Gli scenari di traffico sono definiti nel record \texttt{ThroughputScenario} e sono riassunti in Tabella~\ref{tab:scenari}.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{llccccc}
+        \hline
+        Esperimento & Scenario & $\lambda_1$ & $SR_1$ & $\lambda_2$ & $SR_2$ & $\rho$ \\
+        \hline
+        Carico crescente & Basso      & 1 & 100 & 2 & 200 & 0.5 \\
+                         & Medio      & 2 & 100 & 3 & 150 & 1   \\
+                         & Alto       & 3 & 25  & 4 & 50  & 5   \\
+        \hline
+        Mix a parità di carico & Prevale E1 & 4 & 25 & 2 & 50 & 5 \\
+                               & Intermedio & 3 & 25 & 4 & 50 & 5 \\
+                               & Prevale E2 & 2 & 25 & 6 & 50 & 5 \\
+        \hline
+    \end{tabular}
+    \caption{Scenari di traffico utilizzati negli esperimenti ($\mu_i = SR_i/100$, $R = 4$).}
+    \label{tab:scenari}
+\end{table}
+
+
+I tassi sono espressi in richieste per unità di tempo. Il modello non fa riferimento a un'unità fisica: anche il tempo dell'analisi transitoria è misurato in questa unità arbitraria.
+
+Negli scenari a carico crescente non varia solo il carico. Passando dallo scenario Basso a quello Alto diminuiscono anche i tassi di servizio ($\mu_1$ da 1 a 0.25, $\mu_2$ da 2 a 0.50), cioè le richieste diventano più onerose da servire. Il rapporto $\mu_2/\mu_1$ vale 2 negli scenari Basso e Alto e 1.5 nello scenario Medio, quindi cambia leggermente anche l'eterogeneità tra i due endpoint. Negli scenari di mix, invece, i tassi di servizio restano fissi e varia solo la ripartizione degli arrivi a parità di $\rho$.
+Prima del confronto tra le due modellazioni è stata condotta un'analisi di sensibilità preliminare, descritta nella Sezione~\ref{sec:sensibilita}, che fa variare un parametro alla volta per validare i modelli. Gli studi sono implementati dai metodi \texttt{replicaEffects}, \texttt{capacityEffects}, \texttt{arrivalRateEffects} e \texttt{serviceRateEffects} della classe \texttt{Experiments}; per il pool condiviso si usano \texttt{arrivalRateBothEffects} e \texttt{serviceRateBothEffects}, che fanno variare insieme i tassi dei due endpoint.
+
+Il metodo \texttt{main} esegue tre studi. I primi due caratterizzano il comportamento del pool condiviso al variare del carico; il terzo lo confronta direttamente con l'assetto segregato:
+\begin{enumerate}
+    \item \textbf{Carico crescente} (\texttt{THROUGHPUT\_LOAD}): il pool condiviso viene analizzato sui tre scenari \texttt{LOAD\_CASES}, con $\rho$ che passa da $0.5$ a $5$;
+    \item \textbf{Mix a parità di carico} (\texttt{THROUGHPUT\_MIX}): il carico totale resta fisso a $\rho = 5$ e varia solo la sua ripartizione tra i due endpoint (\texttt{MIX\_CASES}), così da isolare l'effetto dell'eterogeneità del carico;
+    \item \textbf{Confronto con la segregazione} (\texttt{SEGREGATION}): per ogni scenario del primo studio, il pool condiviso viene confrontato con tutte le divisioni $r_1 + r_2 = R$ delle repliche ($1/3$, $2/2$, $3/1$). Ogni endpoint segregato viene modellato con la propria rete (\texttt{EndpointSegregato}, Sezione~\ref{sec:rete-segregata}) su una piattaforma di $r_i$ repliche e pool $r_i \cdot C$. I risultati del pool condiviso vengono riutilizzati dal primo studio senza ricalcolare la rete.
+\end{enumerate}
+
+
+\subsection{Metodologia di Analisi}
+\label{sec:metodologia}
+Per ciascuna configurazione la classe \texttt{Experiments} istanzia una rete di Petri e una marcatura iniziale indipendenti. Su queste esegue l'analisi transitoria con \texttt{GSPNTransient} (nell'intervallo temporale $[0, 30]$, con passo di campionamento $0.1$ e tolleranza sull'errore di Poisson pari a $10^{-9}$) e il calcolo della soluzione a regime con \texttt{RegSteadyState}. Ogni configurazione viene risolta una sola volta e lo stesso risultato alimenta sia i grafici sia le metriche a regime.
+
+I confronti tra le configurazioni si basano sui valori a regime, che descrivono il comportamento del sistema nel lungo periodo. L'analisi transitoria mostra invece come il sistema evolve a partire dal pool pieno e in quanto tempo raggiunge il regime.
+
+Perché il confronto tra le due modellazioni sia equo, l'assetto condiviso e quello segregato dispongono delle stesse risorse complessive: nel caso segregato le $R$ repliche vengono ripartite tra i due endpoint ($r_1 + r_2 = R$), e il pool totale resta pari a $R \cdot C$ token.
+
+Le prestazioni sono valutate attraverso quattro metriche:
+\begin{itemize}
+    \item \textbf{probabilità di rifiuto} $P_{\mathrm{rej}}$: frazione delle richieste perse per esaurimento del pool, ottenuta dividendo il tasso di rifiuto per il tasso di arrivo complessivo $\lambda_1+\lambda_2$;
+    \item \textbf{throughput} $X_i$ di ciascun endpoint: richieste servite per unità di tempo;
+    \item \textbf{repliche occupate} da ciascun endpoint;
+    \item \textbf{repliche inattive}.
+\end{itemize}
+
+Le metriche sono ricavate dal modello attraverso espressioni di \textit{reward}, definite nella classe \texttt{Reward}, che associa ogni espressione alla metrica che misura (\texttt{RewardKind}). Per un endpoint isolato (Sezione~\ref{sec:rete-segregata}) il tasso di rifiuto è $\lambda_i$ quando $\texttt{Pool} = 0$, le repliche occupate sono $\min(\texttt{Replicas}, \texttt{AtService}_i)$ e il throughput è $X_i = \min(\texttt{Replicas}, \texttt{AtService}_i)\cdot\mu_i$. Nel pool condiviso (Sezione~\ref{sec:rete-condivisa}) il tasso di rifiuto complessivo è $\lambda_1 + \lambda_2$ quando il pool è esaurito. Repliche occupate e throughput seguono la stessa ripartizione del tasso di \texttt{service}$_i$ (Sezione~\ref{sec:rete-condivisa}):
+\[
+B_i = \min\left(R, A_1 + A_2\right)\cdot\frac{A_i}{\max(1, A_1 + A_2)}, \qquad X_i = B_i \cdot \mu_i,
+\]
+con $A_i = \texttt{AtService}_i$. A differenza del tasso della transizione, la reward viene valutata in tutte le marcature, anche in quelle senza richieste in servizio: il $\max(1, \cdot)$ al denominatore la rende sempre definita, e in quelle marcature $B_i$ vale 0. Nell'assetto segregato la probabilità di rifiuto complessiva del microservizio è il rapporto tra la somma dei tassi di rifiuto dei due endpoint e $\lambda_1 + \lambda_2$.
+
+\begin{lstlisting}
+public static Map<RewardKind, String> of(EndpointType endpoint, boolean throughput) {
+    return endpoint == EndpointType.SHARED_ENDPOINTS
+            ? shared(throughput)
+            : single(endpoint == EndpointType.ENDPOINT1 ? 1 : 2, throughput);
+}
+
+private static Map<RewardKind, String> single(int endpoint, boolean throughput) {
+    String atService = "AtService" + endpoint;
+    var rewards = new EnumMap<RewardKind, String>(RewardKind.class);
+    rewards.put(RewardKind.REJECTION, "If(Pool==0,ArrivalRate" + endpoint + ",0)");
+    rewards.put(RewardKind.IDLE, "If(" + atService + "<Replicas,Replicas-" + atService + ",0)");
+    if (throughput) {
+        String busy = "min(Replicas," + atService + ")";
+        rewards.put(RewardKind.busy(endpoint), busy);
+        rewards.put(RewardKind.throughput(endpoint), busy + "*ServiceRate" + endpoint + "/100");
+    }
+    return rewards;
+}
+
+private static Map<RewardKind, String> shared(boolean throughput) {
+    var rewards = new EnumMap<RewardKind, String>(RewardKind.class);
+    rewards.put(RewardKind.REJECTION, "If(Pool==0,ArrivalRate1+ArrivalRate2,0)");
+    rewards.put(RewardKind.IDLE,
+            "If(AtService1+AtService2<Replicas,Replicas-AtService1-AtService2,0)");
+    if (throughput) {
+        for (int endpoint = 1; endpoint <= 2; endpoint++) {
+            String busy = "min(Replicas,AtService1+AtService2)*AtService" + endpoint
+                    + "/max(1,AtService1+AtService2)";
+            rewards.put(RewardKind.busy(endpoint), busy);
+            rewards.put(RewardKind.throughput(endpoint), busy + "*ServiceRate" + endpoint + "/100");
+        }
+    }
+    return rewards;
+}
+\end{lstlisting}
+
+Come verifica di coerenza, per ogni configurazione il codice controlla due vincoli:
+\begin{itemize}
+    \item nel pool condiviso il throughput ricavato dalle reward deve coincidere con $\lambda_i(1 - P_{\mathrm{rej}})$; nell'assetto segregato deve coincidere con $\lambda_i$ meno il tasso di rifiuto dell'endpoint;
+    \item la somma di repliche occupate e inattive deve essere uguale al numero di repliche.
+\end{itemize}
+Uno scostamento oltre l'errore numerico indicherebbe un errore nella rete o nelle reward.
+% TODO database: reti con accesso al database,
+% parametri (tempo di accesso, sincronizzazione a messaggi)
+
+ \section{Risultati ottenuti}
+ 
+\subsection{Analisi di sensibilità preliminare}
+\label{sec:sensibilita}
+Prima del confronto tra le due modellazioni è stata condotta un'analisi di sensibilità preliminare, con lo scopo di validare i modelli e di osservare l'effetto dei singoli parametri. Su tre configurazioni (Endpoint 1 isolato, Endpoint 2 isolato e pool condiviso) viene fatto variare un parametro alla volta, mantenendo gli altri ai valori di riferimento: $\lambda_1 = 1$, $\mu_1 = 0.25$, $\lambda_2 = 4$, $\mu_2 = 0.50$, $R = 4$ repliche e capacità $C = 5$. Le Tabelle~\ref{tab:sens-repliche} e~\ref{tab:sens-capacita} riportano i valori a regime del tasso di rifiuto, in richieste per unità di tempo, e del numero medio di repliche inattive. Qui si usa il tasso di rifiuto e non la probabilità $P_{\mathrm{rej}}$ dei confronti successivi, perché rende immediata la relazione con la capacità di servizio discussa sotto. Le due grandezze sono legate da $P_{\mathrm{rej}} = \text{tasso di rifiuto}/\lambda$, dove $\lambda$ è il tasso di arrivo complessivo della configurazione.
+
+\paragraph{Numero di repliche.}
+Negli endpoint isolati la capacità di servizio è $R\mu_i$: finché il carico la supera, il tasso di rifiuto vale circa $\lambda_i - R\mu_i$ e ogni replica aggiunta lo riduce di $\mu_i$ (Tabella~\ref{tab:sens-repliche}). L'Endpoint 2 resta in sovraccarico in tutte le configurazioni, con rifiuto da 3.50 a 2.00 e nessuna replica inattiva. L'Endpoint 1 con 4 repliche è invece al limite della saturazione ($R\mu_1 = \lambda_1 = 1$): il rifiuto scende a 0.05 e restano in media 0.21 repliche inattive.
+
+Nel pool condiviso ogni replica riduce il rifiuto di circa 0.42, un valore compreso tra $\mu_1$ e $\mu_2$. Con tutte le repliche occupate, le richieste accettate seguono la composizione degli arrivi, $p_i = \lambda_i/(\lambda_1 + \lambda_2)$, perché quando il pool è esaurito vengono rifiutate le richieste di entrambi gli endpoint. Ogni replica lavora quindi a un tasso effettivo pari alla media armonica dei tassi di servizio, pesata con la composizione degli arrivi:
+\[
+    \mu_{\mathrm{eff}} = \left( \frac{p_1}{\mu_1} + \frac{p_2}{\mu_2} \right)^{-1}
+    = \left( \frac{0.2}{0.25} + \frac{0.8}{0.50} \right)^{-1} \approx 0.42 .
+\]
+Le richieste lente dell'Endpoint 1 occupano le repliche più a lungo e abbassano la capacità complessiva del pool rispetto a quella che avrebbe servendo solo l'Endpoint 2.
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{c cc cc cc}
+        \toprule
+        & \multicolumn{2}{c}{Endpoint 1} & \multicolumn{2}{c}{Endpoint 2} & \multicolumn{2}{c}{Pool condiviso} \\
+        \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+        $R$ & Rifiuto & Inattive & Rifiuto & Inattive & Rifiuto & Inattive \\
+        \midrule
+        1 & 0.75 & 0.00 & 3.50 & 0.00 & 4.58 & 0.00 \\
+        2 & 0.50 & 0.00 & 3.00 & 0.00 & 4.17 & 0.00 \\
+        3 & 0.25 & 0.01 & 2.50 & 0.00 & 3.75 & 0.00 \\
+        4 & 0.05 & 0.21 & 2.00 & 0.00 & 3.33 & 0.00 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Effetto del numero di repliche $R$ (capacità $C = 5$): tasso di rifiuto a regime e numero medio di repliche inattive.}
+    \label{tab:sens-repliche}
+\end{table}
+
+\paragraph{Capacità per replica.}
+La capacità non cambia il numero di repliche, e quindi la capacità di servizio: aumenta solo i posti disponibili nel pool, che fanno da buffer per le fluttuazioni degli arrivi (Tabella~\ref{tab:sens-capacita}). Il buffer conta vicino alla saturazione: per l'Endpoint 1 il rifiuto scende da 0.31 a 0.05 e le repliche inattive da 1.24 a 0.21. Per l'Endpoint 2 e per il pool condiviso, entrambi in sovraccarico, il regime non cambia già da $C = 3$ (rifiuto 2.00 e 3.33). Un buffer più grande allunga solo il transitorio, cioè il tempo necessario a esaurire il pool. Per questo negli studi principali la capacità è fissata a $C = 5$.
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{c cc cc cc}
+        \toprule
+        & \multicolumn{2}{c}{Endpoint 1} & \multicolumn{2}{c}{Endpoint 2} & \multicolumn{2}{c}{Pool condiviso} \\
+        \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+        $C$ & Rifiuto & Inattive & Rifiuto & Inattive & Rifiuto & Inattive \\
+        \midrule
+        1 & 0.31 & 1.24 & 2.30 & 0.60 & 3.49 & 0.38 \\
+        2 & 0.14 & 0.55 & 2.02 & 0.03 & 3.34 & 0.00 \\
+        3 & 0.09 & 0.36 & 2.00 & 0.00 & 3.33 & 0.00 \\
+        4 & 0.07 & 0.26 & 2.00 & 0.00 & 3.33 & 0.00 \\
+        5 & 0.05 & 0.21 & 2.00 & 0.00 & 3.33 & 0.00 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Effetto della capacità per replica $C$ ($R = 4$ repliche): tasso di rifiuto a regime e numero medio di repliche inattive.}
+    \label{tab:sens-capacita}
+\end{table}
+
+\paragraph{Tasso di arrivo e tasso di servizio.}
+Le due analisi confermano la stessa regola: sotto la saturazione il rifiuto è quasi nullo, oltre la saturazione cresce come $\lambda - R\mu_{\mathrm{eff}}$, dove $\mu_{\mathrm{eff}} = \mu_i$ per un endpoint isolato. Per l'Endpoint 1, con $\lambda_1 = 1, 2, 3, 4$, il rifiuto vale 0.05, 1.00, 2.00 e 3.00. Nel pool condiviso, con $\lambda_1 = k$ e $\lambda_2 = 2k$ per $k = 1, \dots, 4$, la capacità resta $R\mu_{\mathrm{eff}} = 1.5$ e il rifiuto cresce di 3 a ogni passo: 1.50, 4.50, 7.50 e 10.50. Variare il tasso di servizio ha l'effetto speculare, perché conta il rapporto $\lambda/\mu$. Con $SR_1$ da 15 a 50 il rifiuto dell'Endpoint 1 scende da 0.40 a valori trascurabili già da $SR_1 = 30$, mentre le repliche inattive salgono fino a 2.00. L'Endpoint 2 resta in sovraccarico e il rifiuto cala di $R \cdot 0.05 = 0.20$ a ogni passo, da 3.40 a 2.00. Nel pool condiviso, con $SR_2 = 2\,SR_1$, il rifiuto scende da 4.00 a 1.67.
+
+% --- Versione precedente dell'analisi di sensibilità (con figure e listati), disattivata ---
+\iffalse
+ 
+ \FloatBarrier
+ \subsubsection{Effetto del Numero di Repliche}
+Il primo studio analizza l'impatto della scalabilità orizzontale sul comportamento del sistema. Mantenendo costante la capacità della singola replica (Capacity=5), il parametro Replicas viene incrementato progressivamente da 1 a \texttt{MAX\_REPLICAS}=4.
+
+\begin{lstlisting}
+public void replicaEffects(int max_replica, int max_capacity, EndpointType endpoint) {
+    for (int replicas = 1; replicas <= max_replica; replicas++) {
+        Platform p = new Platform(max_capacity, replicas);
+        buildPetriNet(p, endpoint);
+        transientAnalysis(ExperimentType.REPLICAS);
+        steadyStateAnalysis();
+    }
+}
+\end{lstlisting}
+
+All'interno del ciclo, ad ogni iterazione viene istanziato un nuovo oggetto \texttt{Platform} che aggiorna il numero totale di token disponibili nel pool (Pool = $4 \times 5$) e la marcatura del posto \texttt{Replicas}.
+
+\FloatBarrier
+\subsubsection{Confronto per Endpoint 1 Isolato}
+
+La Figura~\ref{fig:rep_endpoint1} mostra l'evoluzione transiente e i valori a regime per l'\texttt{ENDPOINT1} (1=1, 1=0.25) al variare del numero di repliche da 1 a 4.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/repliche/transiente-repliche-endpoint1-cap5-rep1-arr1-1-srv1-25-735960477868100331.png}
+        \caption{Replicas=1 (Pool=5)}
+        \label{fig:rep_ep1_1}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/repliche/transiente-repliche-endpoint1-cap5-rep2-arr1-1-srv1-25-1285710280548627879.png}
+        \caption{Replicas=2 (Pool=10)}
+        \label{fig:rep_ep1_2}
+    \end{subfigure}
+    
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/repliche/transiente-repliche-endpoint1-cap5-rep3-arr1-1-srv1-25-15296328172955800371.png}
+        \caption{Replicas=3 (Pool=15)}
+        \label{fig:rep_ep1_3}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/repliche/transiente-repliche-endpoint1-cap5-rep4-arr1-1-srv1-25-12486115208883300799.png}
+        \caption{Replicas=4 (Pool=20)}
+        \label{fig:rep_ep1_4}
+    \end{subfigure}
+    \caption{Confronto dell'effetto del numero di repliche per l'Endpoint 1 isolato ($\lambda_1 = 1$=1, 1=0.25).}
+    \label{fig:rep_endpoint1}
+\end{figure}
+
+Come si evince dai grafici in Figura~\ref{fig:rep_endpoint1}, con una sola replica (\subref{fig:rep_ep1_1}) la capacità massima di smaltimento è pari a 0.25 richieste per unità di tempo a fronte di un arrivo di 1=1: il sistema satura rapidamente e il tasso di rifiuto a regime si attesta a 0.75 richieste/unità di tempo. Raddoppiando le repliche (\subref{fig:rep_ep1_2}) e portandole a tre (\subref{fig:rep_ep1_3}), il tasso di rifiuto a regime scende linearmente a 0.50 e 0.25, dilatando al contempo la durata della fase transiente necessaria a riempire il pool. Con Replicas=4 (\subref{fig:rep_ep1_4}), la capacità di servizio aggregata ($4 \times 0.25$ = 1.0) bilancia il carico in ingresso: il tasso di rifiuto a regime crolla a circa 0.05 e a regime permane una media di circa 0.21 repliche inattive.
+
+\FloatBarrier
+\subsubsection{Confronto per Endpoint 2 Isolato}
+La Figura~\ref{fig:rep_endpoint2} riporta i risultati relativi all'\texttt{ENDPOINT2} (2=4, 2=0.50).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/repliche/transiente-repliche-endpoint2-cap5-rep1-arr2-4-srv2-50-14070664553935349818.png}
+        \caption{Replicas=1 (Pool=5)}
+        \label{fig:rep_ep2_1}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/repliche/transiente-repliche-endpoint2-cap5-rep2-arr2-4-srv2-50-13745358405332141715.png}
+        \caption{Replicas=2 (Pool=10)}
+        \label{fig:rep_ep2_2}
+    \end{subfigure}
+    
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/repliche/transiente-repliche-endpoint2-cap5-rep3-arr2-4-srv2-50-345259486093056690.png}
+        \caption{Replicas=3 (Pool=15)}
+        \label{fig:rep_ep2_3}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/repliche/transiente-repliche-endpoint2-cap5-rep4-arr2-4-srv2-50-13228550906190013296.png}
+        \caption{Replicas=4 (Pool=20)}
+        \label{fig:rep_ep2_4}
+    \end{subfigure}
+    \caption{Confronto dell'effetto del numero di repliche per l'Endpoint 2 isolato (2=4, 2=0.50).}
+    \label{fig:rep_endpoint2}
+\end{figure}
+
+Data l'elevata frequenza di arrivo (2=4), l'Endpoint~2 opera in condizione di sovraccarico su tutte le configurazioni testate (Figura~\ref{fig:rep_endpoint2}). Con una sola replica (\subref{fig:rep_ep2_1}) il sistema smaltisce appena 0.50 richieste per unità di tempo, rifiutandone a regime 3.50 e raggiungendo l'equilibrio già intorno a t=4. Aumentando le repliche a 2 (\subref{fig:rep_ep2_2}), 3 (\subref{fig:rep_ep2_3}) e 4 (\subref{fig:rep_ep2_4}), il tasso di rifiuto a regime si riduce progressivamente di 0.50 unità per ogni replica aggiunta (passando rispettivamente a 3.00, 2.50 e 2.00), mentre le repliche risultano costantemente saturate a regime (valore asintotico nullo per le repliche inattive).
+
+\FloatBarrier
+\subsubsection{Confronto per Endpoint con Risorse Condivise}
+Nella Figura~\ref{fig:rep_condiviso} sono confrontate le quattro configurazioni nello scenario \texttt{SHARED\_ENDPOINTS}, dove entrambe le classi insistono sullo stesso pool condiviso con un carico aggregato pari a 1+2=5 richieste per unità di tempo.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/repliche/transiente-repliche-condiviso-cap5-rep1-arr1-1-srv1-25-arr2-4-srv2-50-767597762486831617.png}
+        \caption{Replicas=1 (Pool=5)}
+        \label{fig:rep_cond_1}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/repliche/transiente-repliche-condiviso-cap5-rep2-arr1-1-srv1-25-arr2-4-srv2-50-11986372989801893012.png}
+        \caption{Replicas=2 (Pool=10)}
+        \label{fig:rep_cond_2}
+    \end{subfigure}
+    
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/repliche/transiente-repliche-condiviso-cap5-rep3-arr1-1-srv1-25-arr2-4-srv2-50-11410023057534776991.png}
+        \caption{Replicas=3 (Pool=15)}
+        \label{fig:rep_cond_3}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/repliche/transiente-repliche-condiviso-cap5-rep4-arr1-1-srv1-25-arr2-4-srv2-50-1163741612258146085.png}
+        \caption{Replicas=4 (Pool=20)}
+        \label{fig:rep_cond_4}
+    \end{subfigure}
+    \caption{Confronto dell'effetto del numero di repliche per gli endpoint con risorse condivise (1=1,1=0.25 e 2=4,2=0.50).}
+    \label{fig:rep_condiviso}
+\end{figure}
+
+Dall'analisi della Figura~\ref{fig:rep_condiviso} emerge come la condivisione del pool porti a una rapida saturazione delle risorse in tutte le configurazioni. Con Replicas=1 (\subref{fig:rep_cond_1}), il tasso di rifiuto a regime si stabilizza a circa 4.58 richieste per unità di tempo (valore intermedio tra la capacità di servizio della classe~1 e quella della classe~2, poiché i server vengono allocati dinamicamente alle richieste in ingresso). Incrementando il numero di repliche a 2 (\subref{fig:rep_cond_2}), 3 (\subref{fig:rep_cond_3}) e 4 (\subref{fig:rep_cond_4}), il tasso di rifiuto asintotico decresce rispettivamente a 4.17, 3.75 e 3.33, mostrando un comportamento analogo a quello degli endpoint isolati ma con una riduzione più graduale del rifiuto dovuta alla competizione tra le due classi di servizio.
+
+\FloatBarrier
+\subsubsection{Effetto della Capacità per Replica}
+In questa sezione si valuta l'impatto della scalabilità verticale del buffer, mantenendo fisso il numero di repliche (Replicas=4) e facendo variare la capacità della singola istanza da 1 a \texttt{MAX\_CAPACITY}=5.
+
+\begin{lstlisting}
+public void capacityEffects(int max_replica, int max_capacity, EndpointType endpoint) {
+    for (int capacity = 1; capacity <= max_capacity; capacity++) {
+        Platform p = new Platform(capacity, max_replica);
+        buildPetriNet(p, endpoint);
+        transientAnalysis(ExperimentType.CAPACITY);
+        steadyStateAnalysis();
+    }
+}
+\end{lstlisting}
+
+Sebbene il prodotto $\mathit{Capacity} \times \mathit{Replicas}$ determini la dimensione totale del pool esattamente come nello studio precedente, dal punto di vista modellistico la variazione della sola capacità lascia invariato il grado massimo di parallelismo del servizio, fissato a 4 repliche.
+
+\FloatBarrier
+\subsubsection{Confronto per Endpoint 1 Isolato}
+La Figura~\ref{fig:cap_endpoint1} mette a confronto l'andamento transiente e i valori a regime per l'\texttt{ENDPOINT1} (1=1, 1=0.25) al variare della capacità da 1 a 5.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-endpoint1-cap1-rep4-arr1-1-srv1-25-15553068562360390220.png}
+        \caption{Capacity=1 (Pool=4)}
+        \label{fig:cap_ep1_1}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-endpoint1-cap2-rep4-arr1-1-srv1-25-17789462141665304902.png}
+        \caption{Capacity=2 (Pool=8)}
+        \label{fig:cap_ep1_2}
+    \end{subfigure}
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-endpoint1-cap3-rep4-arr1-1-srv1-25-10985075156678925694.png}
+        \caption{Capacity=3 (Pool=12)}
+        \label{fig:cap_ep1_3}
+    \end{subfigure}
+    
+    \par\medskip
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-endpoint1-cap4-rep4-arr1-1-srv1-25-8680182144398094344.png}
+        \caption{Capacity=4 (Pool=16)}
+        \label{fig:cap_ep1_4}
+    \end{subfigure}
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/repliche/transiente-repliche-endpoint1-cap5-rep4-arr1-1-srv1-25-12486115208883300799.png}
+        \caption{Capacity=5 (Pool=20)}
+        \label{fig:cap_ep1_5}
+    \end{subfigure}
+    \caption{Confronto dell'effetto della capacità per replica per l'Endpoint 1 isolato (Replicas=4, 1=1, 1=0.25).}
+    \label{fig:cap_endpoint1}
+\end{figure}
+
+Come si osserva in Figura~\ref{fig:cap_endpoint1}, aumentare la capacità per replica riduce progressivamente il tasso di rifiuto a regime e la media delle repliche inattive: passando da Capacity=1 (\subref{fig:cap_ep1_1}) a Capacity=2 (\subref{fig:cap_ep1_2}), Capacity=3 (\subref{fig:cap_ep1_3}) e Capacity=4 (\subref{fig:cap_ep1_4}), il tasso di rifiuto a regime scende da circa 0.31 a 0.14, 0.09 e 0.065, fino ad attestarsi intorno a 0.05 con Capacity=5 (\subref{fig:cap_ep1_5}). Parallelamente, il numero medio di repliche inattive a regime cala da circa 1.25 (con capacità unitaria) a circa 0.56, 0.36, 0.27 e 0.21. All'aumentare del buffer totale, la dinamica del rifiuto diventa più lenta a salire nel transiente (l'area rossa tra curva e regime cresce in ampiezza), perché il sistema impiega più tempo prima di esaurire i token del pool.
+
+\FloatBarrier
+\subsubsection{Confronto per Endpoint 2 Isolato}
+La Figura~\ref{fig:cap_endpoint2} mostra i risultati per l'\texttt{ENDPOINT2} (2=4, 2=0.50, Replicas=4).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-endpoint2-cap1-rep4-arr2-4-srv2-50-375309018199631242.png}
+        \caption{Capacity=1 (Pool=4)}
+        \label{fig:cap_ep2_1}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-endpoint2-cap2-rep4-arr2-4-srv2-50-14630805727839739510.png}
+        \caption{Capacity=2 (Pool=8)}
+        \label{fig:cap_ep2_2}
+    \end{subfigure}
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-endpoint2-cap3-rep4-arr2-4-srv2-50-226905492414056899.png}
+        \caption{Capacity=3 (Pool=12)}
+        \label{fig:cap_ep2_3}
+    \end{subfigure}
+    
+    \par\medskip
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-endpoint2-cap4-rep4-arr2-4-srv2-50-15860542147208629442.png}
+        \caption{Capacity=4 (Pool=16)}
+        \label{fig:cap_ep2_4}
+    \end{subfigure}
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-endpoint2-cap5-rep4-arr2-4-srv2-50-6809938263584360373.png}
+        \caption{Capacity=5 (Pool=20)}
+        \label{fig:cap_ep2_5}
+    \end{subfigure}
+    \caption{Confronto dell'effetto della capacità per replica per l'Endpoint 2 isolato (Replicas=4, 2=4, 2=0.50).}
+    \label{fig:cap_endpoint2}
+\end{figure}
+
+Nel caso dell'Endpoint~2 con Capacity=5 (\subref{fig:cap_ep2_5}), il tasso di rifiuto a regime si stabilizza a 2.00 richieste per unità di tempo, mentre il numero medio di repliche inattive a regime si annulla. Rispetto al caso a una singola replica visto nella sezione precedente, l'estensione del buffer ritarda l'inizio della crescita del tasso di rifiuto nei primi istanti del transiente (fino a circa t=3--4), per poi convergere asintoticamente verso il regime intorno a t=18.
+
+\FloatBarrier
+\subsubsection{Confronto per Endpoint con Risorse Condivise}
+Nella Figura~\ref{fig:cap_condiviso} sono riportati i confronti per lo scenario \texttt{SHARED\_ENDPOINTS} (Replicas=4, 1=1,1=0.25 e 2=4,2=0.50) al variare della capacità da 1 a 5.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-condiviso-cap1-rep4-arr1-1-srv1-25-arr2-4-srv2-50-15412150204695406357.png}
+        \caption{Capacity=1 (Pool=4)}
+        \label{fig:cap_cond_1}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-condiviso-cap2-rep4-arr1-1-srv1-25-arr2-4-srv2-50-13006370338759437695.png}
+        \caption{Capacity=2 (Pool=8)}
+        \label{fig:cap_cond_2}
+    \end{subfigure}
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-condiviso-cap3-rep4-arr1-1-srv1-25-arr2-4-srv2-50-2033771985015481707.png}
+        \caption{Capacity=3 (Pool=12)}
+        \label{fig:cap_cond_3}
+    \end{subfigure}
+    
+    \par\medskip
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-condiviso-cap4-rep4-arr1-1-srv1-25-arr2-4-srv2-50-150808282361221525.png}
+        \caption{Capacity=4 (Pool=16)}
+        \label{fig:cap_cond_4}
+    \end{subfigure}
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/capacita/transiente-capacita-condiviso-cap5-rep4-arr1-1-srv1-25-arr2-4-srv2-50-18032554522598779933.png}
+        \caption{Capacity=5 (Pool=20)}
+        \label{fig:cap_cond_5}
+    \end{subfigure}
+    \caption{Confronto dell'effetto della capacità per replica per gli endpoint con risorse condivise (Replicas=4).}
+    \label{fig:cap_condiviso}
+\end{figure}
+
+In Figura~\ref{fig:cap_condiviso} si nota come con Capacity=1 (\subref{fig:cap_cond_1}) il tasso di rifiuto a regime si attesti a circa 3.50 e rimanga una media di circa 0.38 repliche inattive, a causa della rapida saturazione del pool ridotto (Pool=4). Già da Capacity=2 (\subref{fig:cap_cond_2}) fino a Capacity=5 (\subref{fig:cap_cond_5}), il tasso di rifiuto asintotico si stabilizza intorno a 3.33 e le repliche inattive a regime scendono a zero; tuttavia, l'aumento della capacità rende la crescita del rifiuto nel transiente più graduale e allunga il tempo necessario per raggiungere il valore di regime (passando da circa t=4 nel caso Capacity=1 a circa t=14--16 per Capacity=5).
+
+\FloatBarrier
+\subsubsection{Effetto del tasso di arrivo}
+Lo studio sul tasso di arrivo analizza la resilienza del sistema al crescere del carico di lavoro, mantenendo invariata l'infrastruttura alla sua configurazione massima (Replicas=4, Capacity=5, Pool=20). Per gli endpoint isolati viene utilizzato il metodo \texttt{arrivalRateEffects}, mentre per la configurazione condivisa si ricorre a \texttt{arrivalRateBothEffects}, che scala proporzionalmente i carichi di entrambe le classi (1=rate e 2=2rate).
+\begin{lstlisting}
+    public void arrivalRateEffects(int max_rate, int max_replica, int max_capacity, EndpointType endpoint) {
+        ServiceClass selectedClass = serviceClassFor(endpoint);
+        Platform p = new Platform(max_capacity, max_replica);
+        switch (endpoint){
+            case ENDPOINT1: 
+                            selectedClass.setServiceRate(Constants.SERVICE_RATE1); 
+                            break;
+            case ENDPOINT2: 
+                            selectedClass.setServiceRate(Constants.SERVICE_RATE2);
+                            break; 
+        }
+        for (int rate=1; rate<=max_rate; rate++){
+            selectedClass.setArrivalRate(rate);
+            buildPetriNet(p, endpoint);
+            transientAnalysis(ExperimentType.ARRIVAL_RATE);
+            steadyStateAnalysis();
+        }
+    }
+\end{lstlisting}
+
+
+\begin{lstlisting}
+public void arrivalRateBothEffects(int max_rate, int max_replica, int max_capacity, 
+                                   int service_rate1, int service_rate2, EndpointType endpoint) {
+    Platform p = new Platform(max_capacity, max_replica);
+    this.serviceclass1.setServiceRate(service_rate1);
+    this.serviceclass2.setServiceRate(service_rate2);
+    for (int rate = 1; rate <= max_rate; rate++) {
+        this.serviceclass1.setArrivalRate(rate);
+        this.serviceclass2.setArrivalRate(rate * 2); 
+        buildPetriNet(p, endpoint);
+        transientAnalysis(ExperimentType.ARRIVAL_RATE);
+        steadyStateAnalysis();
+    }
+}
+\end{lstlisting}
+
+Ad ogni iterazione vengono aggiornati i tassi delle transizioni temporizzate associate agli arrivi prima di ricostruire la rete di Petri.
+
+\FloatBarrier
+\subsubsection{Confronto per Endpoint 1 Isolato}
+La Figura~\ref{fig:arr_endpoint1} mostra l'effetto dell'aumento del tasso di arrivo da 1=1 a 1=4 sull'\texttt{ENDPOINT1} isolato (1=0.25).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-arrivo/transiente-tasso-arrivo-endpoint1-cap5-rep4-arr1-1-srv1-25-12132079809559910707.png}
+        \caption{Arrivalrate1 (1=1)}
+        \label{fig:arr_ep1_1}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-arrivo/transiente-tasso-arrivo-endpoint1-cap5-rep4-arr1-2-srv1-25-13653319848025742983.png}
+        \caption{Arrivalrate2 (1=2)}
+        \label{fig:arr_ep1_2}
+    \end{subfigure}
+    
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-arrivo/transiente-tasso-arrivo-endpoint1-cap5-rep4-arr1-3-srv1-25-16108584630935586916.png}
+        \caption{Arrivalrate3 (1=3)}
+        \label{fig:arr_ep1_3}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-arrivo/transiente-tasso-arrivo-endpoint1-cap5-rep4-arr1-4-srv1-25-8071728089543721255.png}
+        \caption{Arrivalrate4 (1=4)}
+        \label{fig:arr_ep1_4}
+    \end{subfigure}
+    \caption{Confronto dell'effetto del tasso di arrivo per l'Endpoint 1 isolato (Replicas=4, Capacity=5, 1=0.25).}
+    \label{fig:arr_endpoint1}
+\end{figure}
+
+In Figura~\ref{fig:arr_endpoint1} emerge una crescita lineare del tasso di rifiuto a regime all'aumentare di 1: passando da 1=1 (\subref{fig:arr_ep1_1}) a 1=2 (\subref{fig:arr_ep1_2}), 1=3 (\subref{fig:arr_ep1_3}) e 1=4 (\subref{fig:arr_ep1_4}), il tasso di rifiuto asintotico sale da circa 0.05 a circa 1.00, 2.00 e 3.00 richieste per unità di tempo. Già a partire da 1=2, il traffico supera la capacità massima di servizio delle 4 repliche (40.25=1.00), portando il numero medio di repliche inattive a regime praticamente a zero e rendendo più rapida la salita della curva del rifiuto nel transiente.
+
+\FloatBarrier
+\subsubsection{Confronto per Endpoint 2 Isolato}
+La Figura~\ref{fig:arr_endpoint2} riporta i risultati per l'\texttt{ENDPOINT2} isolato (2=0.50).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-arrivo/transiente-tasso-arrivo-endpoint2-cap5-rep4-arr2-1-srv2-50-1735265093527770520.png}
+        \caption{Arrivalrate1 (2=1)}
+        \label{fig:arr_ep2_1}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-arrivo/transiente-tasso-arrivo-endpoint2-cap5-rep4-arr2-2-srv2-50-12525490905444233327.png}
+        \caption{Arrivalrate2 (2=2)}
+        \label{fig:arr_ep2_2}
+    \end{subfigure}
+    
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-arrivo/transiente-tasso-arrivo-endpoint2-cap5-rep4-arr2-3-srv2-50-6854857486607822676.png}
+        \caption{Arrivalrate3 (2=3)}
+        \label{fig:arr_ep2_3}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-arrivo/transiente-tasso-arrivo-endpoint2-cap5-rep4-arr2-4-srv2-50-15872265446622698265.png}
+        \caption{Arrivalrate4 (2=4)}
+        \label{fig:arr_ep2_4}
+    \end{subfigure}
+    \caption{Confronto dell'effetto del tasso di arrivo per l'Endpoint 2 isolato (Replicas=4, Capacity=5, 2=0.50).}
+    \label{fig:arr_endpoint2}
+\end{figure}
+
+Poiché l'Endpoint~2 dispone di un tasso di servizio doppio rispetto all'Endpoint~1, esso assorbe molto meglio i carichi bassi e intermedi (Figura~\ref{fig:arr_endpoint2}). Con 2=1 (\subref{fig:arr_ep2_1}), il tasso di rifiuto a regime è praticamente nullo (dell'ordine di 10-6 richieste/unità di tempo) e a regime restano in media circa 2.00 repliche inattive. Con 2=2 (\subref{fig:arr_ep2_2}), il sistema si trova sulla soglia di saturazione: il tasso di rifiuto a regime si attesta intorno a 0.11 e le repliche inattive scendono a una media di circa 0.22.
+
+\FloatBarrier
+\subsubsection{Confronto per Endpoint con Risorse Condivise}
+Nella Figura~\ref{fig:arr_condiviso} sono confrontate le quattro iterazioni di \texttt{arrivalRateBothEffects} per \texttt{SHARED\_ENDPOINTS}, in cui il carico aggregato cresce da 1+2=3 fino a 12 richieste per unità di tempo.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-arrivo/transiente-tasso-arrivo-condiviso-cap5-rep4-arr1-1-srv1-25-arr2-2-srv2-50-7147071851165954284.png}
+        \caption{$\text{rate} = 1 \implies \lambda_1 = 1, \lambda_2 = 2$}
+        \label{fig:arr_cond_1}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-arrivo/transiente-tasso-arrivo-condiviso-cap5-rep4-arr1-2-srv1-25-arr2-4-srv2-50-4400207275403040127.png}
+        \caption{$\text{rate} = 2 \implies \lambda_1 = 2, \lambda_2 = 4$}
+        \label{fig:arr_cond_2}
+    \end{subfigure}
+    
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-arrivo/transiente-tasso-arrivo-condiviso-cap5-rep4-arr1-3-srv1-25-arr2-6-srv2-50-5410207775954959722.png}
+        \caption{$\text{rate} = 3 \implies \lambda_1 = 3, \lambda_2 = 6$}
+        \label{fig:arr_cond_3}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-arrivo/transiente-tasso-arrivo-condiviso-cap5-rep4-arr1-4-srv1-25-arr2-8-srv2-50-11317782241645803922.png}
+        \caption{$\text{rate} = 4 \implies \lambda_1 = 4, \lambda_2 = 8$}
+        \label{fig:arr_cond_4}
+    \end{subfigure}
+    \caption{Confronto dell'effetto del tasso di arrivo per gli endpoint con risorse condivise (Replicas=4, Capacity=5).}
+    \label{fig:arr_condiviso}
+\end{figure}
+
+Come si evince dalla Figura~\ref{fig:arr_condiviso}, nello scenario condiviso il tasso di rifiuto a regime cresce rapidamente con il parametro \texttt{rate}: da circa 1.50 per rate=1 (\subref{fig:arr_cond_1}) a circa 4.50 per rate=2 (\subref{fig:arr_cond_2}), 7.50 per rate=3 (\subref{fig:arr_cond_3}) e 10.50 per rate=4 (\subref{fig:arr_cond_4}). In tutte le configurazioni mostrate le repliche risultano completamente impegnate a regime (media di repliche inattive nulla), mentre all'aumentare del carico la salita del tasso di rifiuto nel transiente diventa molto più ripida e raggiunge l'equilibrio già intorno a t=5--6 per rate=4, contro i circa t=25 necessari per rate=1.
+
+\FloatBarrier
+\subsubsection{Effetto del tasso di servizio}
+Infine, è stata valutata la sensibilità del sistema rispetto alla velocità di processamento delle richieste. Anche in questo caso, capacità e repliche restano fissate ai valori massimi (Pool=20), mentre il tasso di servizio viene fatto variare con passo 5 a partire da =15. Nello scenario condiviso, il tasso di servizio della seconda classe viene mantenuto doppio rispetto alla prima (2=21), riflettendo il rapporto tra i parametri nominali di \texttt{Constants}.
+\begin{lstlisting}
+    public void serviceRateEffects(int max_service_rate, int max_replica, int max_capacity, EndpointType endpoint) {
+        ServiceClass selectedClass = serviceClassFor(endpoint);
+        Platform p = new Platform(max_capacity, max_replica);
+        switch (endpoint){
+            case ENDPOINT1: 
+                            selectedClass.setArrivalRate(Constants.ARRIVAL_RATE1); 
+                            break;
+            case ENDPOINT2: 
+                            selectedClass.setArrivalRate(Constants.ARRIVAL_RATE2);
+                            break; 
+        }
+        for (int rate=15; rate<=max_service_rate; rate=rate+5){
+            selectedClass.setServiceRate(rate);
+            buildPetriNet(p, endpoint);
+            transientAnalysis(ExperimentType.SERVICE_RATE);
+            steadyStateAnalysis();
+        }
+    }
+\end{lstlisting}
+
+
+\begin{lstlisting}
+public void serviceRateBothEffects(int max_rate, int max_replica, int max_capacity, 
+                                   int arrival_rate1, int arrival_rate2, EndpointType endpoint) {
+    Platform p = new Platform(max_capacity, max_replica);
+    this.serviceclass1.setArrivalRate(arrival_rate1);
+    this.serviceclass2.setArrivalRate(arrival_rate2);
+    for (int rate = 15; rate <= max_rate; rate = rate + 5) {
+        this.serviceclass1.setServiceRate(rate);
+        this.serviceclass2.setServiceRate(rate * 2); 
+        buildPetriNet(p, endpoint);
+        transientAnalysis(ExperimentType.SERVICE_RATE);
+        steadyStateAnalysis();
+    }
+}
+\end{lstlisting}
+
+\FloatBarrier
+\subsubsection{Confronto per Endpoint 1 Isolato}
+La Figura~\ref{fig:srv_endpoint1_part1} e la Figura~\ref{fig:srv_endpoint1_part2} mostrano l'andamento transiente e i valori asintotici per l'\texttt{ENDPOINT1} isolato (1=1) al variare di \texttt{ServiceRate1} da 15 a 50 con passo 5.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint1-cap5-rep4-arr1-1-srv1-15-164660051528296860.png}
+        \caption{ServiceRate1=15 (1=0.15)}
+        \label{fig:srv_ep1_15}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint1-cap5-rep4-arr1-1-srv1-20-14644602529554510133.png}
+        \caption{ServiceRate1=20 (1=0.20)}
+        \label{fig:srv_ep1_20}
+    \end{subfigure}
+    
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint1-cap5-rep4-arr1-1-srv1-25-10245398427062948355.png}
+        \caption{ServiceRate1=25 (1=0.25)}
+        \label{fig:srv_ep1_25}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint1-cap5-rep4-arr1-1-srv1-30-3117093498366002782.png}
+        \caption{ServiceRate1=30 (1=0.30)}
+        \label{fig:srv_ep1_30}
+    \end{subfigure}
+    \caption{Effetto del service rate sull'Endpoint 1 isolato per valori da 15 a 30 (Replicas=4, Capacity=5, 1=1).}
+    \label{fig:srv_endpoint1_part1}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint1-cap5-rep4-arr1-1-srv1-35-10095946680688674654.png}
+        \caption{ServiceRate1=35 (1=0.35)}
+        \label{fig:srv_ep1_35}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint1-cap5-rep4-arr1-1-srv1-40-829319759885487340.png}
+        \caption{ServiceRate1=40 (1=0.40)}
+        \label{fig:srv_ep1_40}
+    \end{subfigure}
+    
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint1-cap5-rep4-arr1-1-srv1-45-6217426326239855532.png}
+        \caption{ServiceRate1=45 (1=0.45)}
+        \label{fig:srv_ep1_45}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint1-cap5-rep4-arr1-1-srv1-50-11755438695241679047.png}
+        \caption{ServiceRate1=50 (1=0.50)}
+        \label{fig:srv_ep1_50}
+    \end{subfigure}
+    \caption{Effetto del service rate sull'Endpoint 1 isolato per valori da 35 a 50 (Replicas=4, Capacity=5, 1=1).}
+    \label{fig:srv_endpoint1_part2}
+\end{figure}
+
+In Figura~\ref{fig:srv_endpoint1_part1} e~\ref{fig:srv_endpoint1_part2} si nota come l'incremento di \texttt{ServiceRate1} abbatta drasticamente il tasso di rifiuto a regime: da circa 0.40 per srv1=15 (\subref{fig:srv_ep1_15}), a circa 0.20 per srv1=20 (\subref{fig:srv_ep1_20}), fino a circa 0.05 per srv1=25 (\subref{fig:srv_ep1_25}). Per i valori successivi da 30 a 50, la capacità complessiva di processamento supera ampiamente la frequenza di arrivo 1=1, portando il tasso di rifiuto a regime a valori pressoché nulli e aumentando la disponibilità media di repliche inattive.
+
+\FloatBarrier
+\subsubsection{Confronto per Endpoint 2 Isolato}
+La Figura~\ref{fig:srv_endpoint2_part1} e la Figura~\ref{fig:srv_endpoint2_part2} raccolgono i grafici per l'\texttt{ENDPOINT2} isolato nell'intervallo di \texttt{ServiceRate2} compreso tra 15 e 50 con passo 5.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint2-cap5-rep4-arr2-1-srv2-15-12863332349737731046.png}
+        \caption{ServiceRate2=15 (2=0.15)}
+        \label{fig:srv_ep2_15}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint2-cap5-rep4-arr2-1-srv2-20-1547356713637046566.png}
+        \caption{ServiceRate2=20 (2=0.20)}
+        \label{fig:srv_ep2_20}
+    \end{subfigure}
+    
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint2-cap5-rep4-arr2-1-srv2-25-15778314090015127794.png}
+        \caption{ServiceRate2=25 (2=0.25)}
+        \label{fig:srv_ep2_25}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint2-cap5-rep4-arr2-1-srv2-30-7762858868335318700.png}
+        \caption{ServiceRate2=30 (2=0.30)}
+        \label{fig:srv_ep2_30}
+    \end{subfigure}
+    \caption{Effetto del service rate sull'Endpoint 2 isolato per valori da 15 a 30 (Replicas=4, Capacity=5).}
+    \label{fig:srv_endpoint2_part1}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint2-cap5-rep4-arr2-1-srv2-35-616266866544938660.png}
+        \caption{ServiceRate2=35 (2=0.35)}
+        \label{fig:srv_ep2_35}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint2-cap5-rep4-arr2-1-srv2-40-9341598252552436504.png}
+        \caption{ServiceRate2=40 (2=0.40)}
+        \label{fig:srv_ep2_40}
+    \end{subfigure}
+    
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint2-cap5-rep4-arr2-1-srv2-45-6996081744323174106.png}
+        \caption{ServiceRate2=45 (2=0.45)}
+        \label{fig:srv_ep2_45}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-endpoint2-cap5-rep4-arr2-1-srv2-50-11653189552727581518.png}
+        \caption{ServiceRate2=50 (2=0.50)}
+        \label{fig:srv_ep2_50}
+    \end{subfigure}
+    \caption{Effetto del service rate sull'Endpoint 2 isolato per valori da 35 a 50 (Replicas=4, Capacity=5).}
+    \label{fig:srv_endpoint2_part2}
+\end{figure}
+
+Anche per l'\texttt{ENDPOINT2} (Figure~\ref{fig:srv_endpoint2_part1} e~\ref{fig:srv_endpoint2_part2}), l'aumento del \textit{service rate} da 15 a 50 riduce linearmente il tasso di rifiuto a regime e accelera lo smaltimento delle richieste nel transiente.
+
+\FloatBarrier
+\subsubsection{Confronto per Endpoint con Risorse Condivise}
+Nella Figura~\ref{fig:srv_condiviso_part1} e nella Figura~\ref{fig:srv_condiviso_part2} sono riportati i confronti per lo scenario \texttt{SHARED\_ENDPOINTS} (1=1, 2=4) al variare del parametro da 15 a 50 con passo 5.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-condiviso-cap5-rep4-arr1-1-srv1-15-arr2-4-srv2-30-15569370624907317880.png}
+        \caption{rate=15 (srv1=15,srv2=30)}
+        \label{fig:srv_cond_15}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-condiviso-cap5-rep4-arr1-1-srv1-15-arr2-4-srv2-50-4057122485073527724.png}
+        \caption{srv1=15,srv2=50 (1=0.15,2=0.50)}
+        \label{fig:srv_cond_15_50}
+    \end{subfigure}
+    
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-condiviso-cap5-rep4-arr1-1-srv1-20-arr2-4-srv2-40-928029558702427180.png}
+        \caption{rate=20 (srv1=20,srv2=40)}
+        \label{fig:srv_cond_20}
+    \end{subfigure}
+    \par\medskip
+    \caption{Effetto del service rate per gli endpoint con risorse condivise per i primi livelli di carico (Replicas=4, Capacity=5).}
+    \label{fig:srv_condiviso_part1}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-condiviso-cap5-rep4-arr1-1-srv1-35-arr2-4-srv2-70-11131601150509202649.png}
+        \caption{rate=35 (1=0.35)}
+        \label{fig:srv_cond_35}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-condiviso-cap5-rep4-arr1-1-srv1-40-arr2-4-srv2-80-10452045588297621066.png}
+        \caption{rate=40 (1=0.40)}
+        \label{fig:srv_cond_40}
+    \end{subfigure}
+    
+    \end{figure}\begin{figure}[p]\ContinuedFloat\centering
+    
+    \begin{subfigure}[b]{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{grafici/tasso-servizio/transiente-tasso-servizio-condiviso-cap5-rep4-arr1-1-srv1-45-arr2-4-srv2-90-14329001994443852672.png}
+        \caption{rate=45 (1=0.45)}
+        \label{fig:srv_cond_45}
+    \end{subfigure}
+    \caption{Effetto del service rate per gli endpoint con risorse condivise fino al valore massimo (Replicas=4, Capacity=5).}
+    \label{fig:srv_condiviso_part2}
+\end{figure}
+
+Nello scenario condiviso (\texttt{SHARED\_ENDPOINTS}), il confronto mostra come l'aumento del \textit{service rate} riduca progressivamente il tasso di rifiuto a regime: con srv1=15,srv2=30 (\subref{fig:srv_cond_15}) il tasso di rifiuto asintotico si attesta a circa 4.00 richieste per unità di tempo; mantenendo srv1=15 ma portando srv2=50 (\subref{fig:srv_cond_15_50}) il rifiuto a regime scende già intorno a 3.65, mentre nella progressione congiunta con srv1=20,srv2=40 (\subref{fig:srv_cond_20}) si stabilizza a circa 3.67, proseguendo poi a calare per tutti gli incrementi successivi fino a 50.
+
+\fi
+\FloatBarrier
+\section{Conclusioni}
+
+
+\end{document}

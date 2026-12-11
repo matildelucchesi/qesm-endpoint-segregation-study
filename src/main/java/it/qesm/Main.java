@@ -15,5 +15,7 @@ public class Main {
                 experiments.throughputEffects(ThroughputScenario.LOAD_CASES, ExperimentType.THROUGHPUT_LOAD);
         experiments.throughputEffects(ThroughputScenario.MIX_CASES, ExperimentType.THROUGHPUT_MIX);
         experiments.throughputEffectsSegregatedEndpoint(sharedLoad, ExperimentType.SEGREGATION);
+        // I transienti escono alla fine: le scale dipendono da tutti i grafici dello stesso carico.
+        experiments.publishTransientCharts();
     }
 }
