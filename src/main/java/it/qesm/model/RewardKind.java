@@ -13,7 +13,7 @@ public enum RewardKind {
     BUSY1("Repliche occupate da E1", "occupate E1", new Color(196, 98, 0)),
     BUSY2("Repliche occupate da E2", "occupate E2", new Color(90, 170, 110));
 
-    public static final String THROUGHPUT_UNIT = "Richieste servite / unita di tempo";
+    public static final String THROUGHPUT_UNIT = "Richieste servite / s";
 
     private final String label;
     private final String shortLabel;

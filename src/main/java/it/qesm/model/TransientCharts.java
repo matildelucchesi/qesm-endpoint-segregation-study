@@ -76,7 +76,7 @@ public final class TransientCharts extends ChartPanel {
             int replicas, double rejectionUpper, double throughputUpper, Analysis timing,
             String parameterLine) {
         var panels = List.of(
-                new Panel("Tasso di rifiuto", "Richieste rifiutate / unita di tempo",
+                new Panel("Tasso di rifiuto", "Richieste rifiutate / s",
                         curves.rejection(), rejectionUpper),
                 // Asse fisso da 0 al numero di repliche: stesso riferimento in ogni assetto.
                 new Panel("Repliche occupate", "Repliche (in media)", curves.busy(), replicas),
@@ -189,7 +189,7 @@ public final class TransientCharts extends ChartPanel {
             regimeRenderer.setSeriesPaint(index, curve.color());
             regimeRenderer.setSeriesStroke(index, REGIME);
         }
-        var time = new NumberAxis("Tempo (unita del modello)");
+        var time = new NumberAxis("Tempo (s)");
         time.setRange(0, end > 0 ? end : 1);
         var values = new NumberAxis(panel.axisLabel());
         if (!Double.isNaN(panel.upper())) {

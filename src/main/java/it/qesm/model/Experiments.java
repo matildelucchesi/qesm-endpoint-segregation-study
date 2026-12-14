@@ -73,7 +73,7 @@ public class Experiments {
         this.endpointType = endpoint;
         System.out.printf("%n--- CONFIGURAZIONE: capacity=%d, replicas=%d, pool totale=%d ---%n",
                 platform.getCapacity(), platform.getReplicas(), platform.getCapacity() * platform.getReplicas());
-        System.out.printf("Arrivi=%d richieste/unita di tempo; tasso di servizio: %d",
+        System.out.printf("Arrivi=%d richieste/s; tasso di servizio: %d",
                 selectedClass.getArrivalRate(), selectedClass.getServiceRate());
     }
 

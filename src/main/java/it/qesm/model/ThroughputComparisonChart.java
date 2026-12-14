@@ -58,7 +58,7 @@ public final class ThroughputComparisonChart extends ChartPanel {
             occupancy.addValue(result.idle(), "Inattive", category);
         }
         requests = chart("Richieste offerte: servite e rifiutate", offered,
-                new NumberAxis("Richieste / unita di tempo"), e1, e2, tint(e1), tint(e2));
+                new NumberAxis("Richieste / s"), e1, e2, tint(e1), tint(e2));
         var replicaAxis = new NumberAxis("Repliche (in media)");
         int replicaCount = this.results.get(0).replicas();
         replicaAxis.setRange(0, replicaCount);
