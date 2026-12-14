@@ -10,6 +10,7 @@ import java.util.List;
 
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.axis.NumberAxis;
+import org.jfree.chart.axis.NumberTickUnit;
 import org.jfree.chart.plot.XYPlot;
 import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
 import org.jfree.chart.ui.RectangleInsets;
@@ -20,21 +21,30 @@ import org.oristool.petrinet.Marking;
 /**
  * Transiente di una configurazione: curve continue e regimi tratteggiati. Negli studi di
  * throughput i pannelli sono tre (rifiuto, repliche occupate, throughput), a tutta larghezza,
- * con scale fissate da chi crea il grafico e i parametri degli endpoint in una riga sotto il
- * titolo; negli altri studi c'e' un solo pannello, con i parametri in una colonna a destra.
+ * con scale fissate da chi crea il grafico e senza intestazione, perche' titolo e parametri
+ * sono nella didascalia della relazione; negli altri studi c'e' un solo pannello, con i
+ * parametri in una colonna a destra.
  */
 public final class TransientCharts extends ChartPanel {
     // Fino a 30 le curve dei casi piu' lenti (pool condiviso sotto carico) arrivano al regime.
     private static final double THROUGHPUT_TIME_LIMIT = 30;
     private static final int TOP = 65;
-    private static final int PANEL_HEIGHT = 435;
-    private static final int PANEL_SPACING = 450;
-    // Negli studi di throughput la riga dei parametri sposta in basso i pannelli.
-    private static final int PARAMETER_LINE = 25;
     private static final int FULL_WIDTH = 1555;
     private static final BasicStroke CURVE = new BasicStroke(1.8f);
     private static final BasicStroke REGIME = new BasicStroke(1.8f,
             BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10, new float[] {8, 6}, 0);
+    // Studi di throughput: l'immagine va ridotta a tutta larghezza nella relazione, quindi
+    // caratteri e linee piu' grandi, niente intestazione e pannelli piu' bassi.
+    private static final int COMPACT_TOP = 5;
+    private static final int COMPACT_PANEL_HEIGHT = 420;
+    private static final int COMPACT_PANEL_SPACING = 435;
+    private static final BasicStroke COMPACT_CURVE = new BasicStroke(4f);
+    private static final BasicStroke COMPACT_REGIME = new BasicStroke(3f,
+            BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10, new float[] {14, 10}, 0);
+    private static final Font PANEL_TITLE = new Font("SansSerif", Font.BOLD, 32);
+    private static final Font AXIS_LABEL = new Font("SansSerif", Font.PLAIN, 28);
+    private static final Font TICK = new Font("SansSerif", Font.PLAIN, 25);
+    private static final Font LEGEND = new Font("SansSerif", Font.PLAIN, 26);
 
     /** Un pannello: titolo, curve e asse verticale; {@code upper} NaN lascia la scala automatica. */
     private record Panel(String title, String axisLabel, List<Curve> curves, double upper) {
@@ -42,13 +52,12 @@ public final class TransientCharts extends ChartPanel {
 
     private final List<JFreeChart> charts = new ArrayList<>();
     private final List<List<String>> endpointDetails;
-    private final String parameterLine;
 
     /** Studi su repliche, capacita' e tassi: un pannello con rifiuto e repliche inattive. */
     public TransientCharts(Analysis analysis, ExperimentType experimentType) {
         this(configuration(analysis.endpoint()), "Transiente - " + experimentType.title(),
                 List.of(new Panel(null, "Valore medio della reward", baseCurves(analysis), Double.NaN)),
-                analysis.step(), analysis.timeLimit(), details(analysis), null);
+                analysis.step(), analysis.timeLimit(), details(analysis));
     }
 
     /**
@@ -59,8 +68,7 @@ public final class TransientCharts extends ChartPanel {
     public static TransientCharts shared(Analysis analysis, ExperimentType experimentType, String caseTitle,
             double rejectionUpper, double throughputUpper) {
         return throughput(experimentType.title(), caseTitle, ThroughputCurves.shared(analysis),
-                analysis.marking().getTokens("Replicas"), rejectionUpper, throughputUpper,
-                analysis, sharedLine(analysis));
+                analysis.marking().getTokens("Replicas"), rejectionUpper, throughputUpper, analysis);
     }
 
     /** Endpoint segregati E1 ed E2 della stessa divisione, con le stesse scale del condiviso. */
@@ -68,13 +76,11 @@ public final class TransientCharts extends ChartPanel {
             double rejectionUpper, double throughputUpper) {
         int replicas = e1.marking().getTokens("Replicas") + e2.marking().getTokens("Replicas");
         return throughput(ExperimentType.SEGREGATED_SCENARIOS.title(), caseTitle,
-                ThroughputCurves.segregated(e1, e2), replicas, rejectionUpper, throughputUpper, e1,
-                endpointLine(e1) + SEPARATOR + endpointLine(e2));
+                ThroughputCurves.segregated(e1, e2), replicas, rejectionUpper, throughputUpper, e1);
     }
 
     private static TransientCharts throughput(String headline, String caseTitle, ThroughputCurves curves,
-            int replicas, double rejectionUpper, double throughputUpper, Analysis timing,
-            String parameterLine) {
+            int replicas, double rejectionUpper, double throughputUpper, Analysis timing) {
         var panels = List.of(
                 new Panel("Tasso di rifiuto", "Richieste rifiutate / s",
                         curves.rejection(), rejectionUpper),
@@ -84,17 +90,17 @@ public final class TransientCharts extends ChartPanel {
                         curves.throughput(), throughputUpper));
         // Orizzonte degli studi di throughput, al massimo quello calcolato dall'analisi.
         return new TransientCharts(headline, "Transiente - " + caseTitle, panels, timing.step(),
-                Math.min(THROUGHPUT_TIME_LIMIT, timing.timeLimit()), List.of(), parameterLine);
+                Math.min(THROUGHPUT_TIME_LIMIT, timing.timeLimit()), List.of());
     }
 
     private TransientCharts(String headline, String title, List<Panel> panels, double step, double end,
-            List<List<String>> endpointDetails, String parameterLine) {
-        super(panels.size() == 1 ? 720 : TOP + PARAMETER_LINE + PANEL_SPACING * panels.size() + 5,
+            List<List<String>> endpointDetails) {
+        super(panels.size() == 1 ? 720 : COMPACT_TOP + COMPACT_PANEL_SPACING * panels.size(),
                 headline, title);
         this.endpointDetails = endpointDetails;
-        this.parameterLine = parameterLine;
+        boolean compact = panels.size() > 1;
         for (var panel : panels) {
-            charts.add(chart(panel.title(), plot(panel, step, end)));
+            charts.add(chart(panel.title(), plot(panel, step, end, compact), compact));
         }
     }
 
@@ -115,33 +121,6 @@ public final class TransientCharts extends ChartPanel {
             }
         });
         return curves;
-    }
-
-    private static final String SEPARATOR = "    \u00b7    ";
-
-    /** Riga dei parametri del pool condiviso: repliche del pool e tassi dei due endpoint. */
-    private static String sharedLine(Analysis analysis) {
-        var line = new StringBuilder("Pool: " + analysis.marking().getTokens("Replicas") + " repliche condivise");
-        for (int endpoint : analysis.endpoint().numbers()) {
-            line.append(SEPARATOR).append(rates(analysis.marking(), endpoint, "E" + endpoint + ": "));
-        }
-        return line.toString();
-    }
-
-    /** Parametri di un endpoint isolato: repliche e tassi, per esempio "E1: 1 replica, λ1 = 3, μ1 = 0.25". */
-    private static String endpointLine(Analysis analysis) {
-        int endpoint = analysis.endpoint().numbers().get(0);
-        int replicas = analysis.marking().getTokens("Replicas");
-        String prefix = "E" + endpoint + ": " + replicas + (replicas == 1 ? " replica, " : " repliche, ");
-        return rates(analysis.marking(), endpoint, prefix);
-    }
-
-    /** Tasso di arrivo e tasso di servizio effettivo (ServiceRate/100) di un endpoint. */
-    private static String rates(Marking marking, int endpoint, String prefix) {
-        String mu = BigDecimal.valueOf(marking.getTokens("ServiceRate" + endpoint), 2)
-                .stripTrailingZeros().toPlainString();
-        return prefix + "\u03bb" + endpoint + " = " + marking.getTokens("ArrivalRate" + endpoint)
-                + ", \u03bc" + endpoint + " = " + mu;
     }
 
     /** Parametri degli endpoint della rete, letti dalla marcatura iniziale. */
@@ -166,7 +145,7 @@ public final class TransientCharts extends ChartPanel {
     }
 
     /** Curve continue e regimi tratteggiati del pannello. */
-    private static XYPlot plot(Panel panel, double step, double end) {
+    private static XYPlot plot(Panel panel, double step, double end, boolean compact) {
         var data = new XYSeriesCollection();
         var references = new XYSeriesCollection();
         var renderer = new XYLineAndShapeRenderer(true, false);
@@ -185,15 +164,24 @@ public final class TransientCharts extends ChartPanel {
             data.addSeries(series);
             references.addSeries(baseline);
             renderer.setSeriesPaint(index, curve.color());
-            renderer.setSeriesStroke(index, CURVE);
+            renderer.setSeriesStroke(index, compact ? COMPACT_CURVE : CURVE);
             regimeRenderer.setSeriesPaint(index, curve.color());
-            regimeRenderer.setSeriesStroke(index, REGIME);
+            regimeRenderer.setSeriesStroke(index, compact ? COMPACT_REGIME : REGIME);
         }
         var time = new NumberAxis("Tempo (s)");
         time.setRange(0, end > 0 ? end : 1);
         var values = new NumberAxis(panel.axisLabel());
         if (!Double.isNaN(panel.upper())) {
             values.setRange(0, panel.upper());
+        }
+        if (compact) {
+            // I regimi tratteggiati sono spiegati nel testo: in legenda solo le curve.
+            regimeRenderer.setDefaultSeriesVisibleInLegend(false);
+            time.setTickUnit(new NumberTickUnit(5));
+            for (var axis : List.of(time, values)) {
+                axis.setLabelFont(AXIS_LABEL);
+                axis.setTickLabelFont(TICK);
+            }
         }
         var plot = new XYPlot(data, time, values, renderer);
         plot.setDataset(1, references);
@@ -204,11 +192,22 @@ public final class TransientCharts extends ChartPanel {
         return plot;
     }
 
-    private static JFreeChart chart(String title, XYPlot plot) {
-        var chart = new JFreeChart(title, new Font("SansSerif", Font.BOLD, 16), plot, true);
+    private static JFreeChart chart(String title, XYPlot plot, boolean compact) {
+        var chart = new JFreeChart(title, compact ? PANEL_TITLE : new Font("SansSerif", Font.BOLD, 16),
+                plot, true);
         chart.setBackgroundPaint(Color.WHITE);
+        if (compact) {
+            chart.getLegend().setItemFont(LEGEND);
+            chart.getLegend().setItemLabelPadding(new RectangleInsets(2, 6, 2, 30));
+        }
         chart.setPadding(new RectangleInsets(0, 0, 0, 14)); // spazio per l ultima etichetta del tempo
         return chart;
+    }
+
+    /** I grafici a tre pannelli finiscono nella relazione, che ha gia' titolo e didascalia. */
+    @Override
+    protected boolean showHeader() {
+        return charts.size() == 1;
     }
 
     @Override
@@ -217,15 +216,9 @@ public final class TransientCharts extends ChartPanel {
             drawChart(graphics, charts.get(0), 20, TOP, 1250, 625);
         } else {
             for (int i = 0; i < charts.size(); i++) {
-                drawChart(graphics, charts.get(i), 20, TOP + PARAMETER_LINE + PANEL_SPACING * i,
-                        FULL_WIDTH, PANEL_HEIGHT);
+                drawChart(graphics, charts.get(i), 20, COMPACT_TOP + COMPACT_PANEL_SPACING * i,
+                        FULL_WIDTH, COMPACT_PANEL_HEIGHT);
             }
-        }
-        if (parameterLine != null) {
-            graphics.setColor(Color.BLACK);
-            graphics.setFont(new Font("SansSerif", Font.PLAIN, 17));
-            int width = graphics.getFontMetrics().stringWidth(parameterLine);
-            graphics.drawString(parameterLine, WIDTH / 2 - width / 2, 80);
         }
         int y = 155;
         graphics.setColor(Color.BLACK);

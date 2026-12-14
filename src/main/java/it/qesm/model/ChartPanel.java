@@ -46,6 +46,11 @@ public abstract class ChartPanel extends JPanel {
     /** Disegna il contenuto sotto l'intestazione, in coordinate WIDTH x height. */
     protected abstract void drawContent(Graphics2D graphics);
 
+    /** Se disegnare l'intestazione nell'immagine; il titolo resta comunque nella finestra. */
+    protected boolean showHeader() {
+        return true;
+    }
+
     public String getTitle() {
         return headline + " - " + title;
     }
@@ -96,8 +101,10 @@ public abstract class ChartPanel extends JPanel {
         graphics.setColor(Color.WHITE);
         graphics.fillRect(0, 0, WIDTH, height);
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        centered(graphics, headline, 27, 25);
-        centered(graphics, title, 53, 20);
+        if (showHeader()) {
+            centered(graphics, headline, 27, 25);
+            centered(graphics, title, 53, 20);
+        }
         drawContent(graphics);
     }
 
